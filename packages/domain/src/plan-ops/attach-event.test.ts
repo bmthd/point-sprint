@@ -8,11 +8,13 @@ import type { OfficialEvent } from "#/model/official-event.ts";
 import type { Order } from "#/model/order.ts";
 import { type Plan, PlanSchema } from "#/model/plan.ts";
 import type { Shop } from "#/model/shop.ts";
-import { attachToEvent, carryOverToEvent } from "./attach-event.ts";
+import { attachToEvent, carryOverToEvent, movedOrderDate } from "./attach-event.ts";
 
 const SHOP_A = "a0000000-0000-4000-8000-000000000001";
 const SHOP_B = "b0000000-0000-4000-8000-000000000002";
 const now = "2026-10-01T00:00:00.000Z";
+/** A day of the event, which the orders outside its period move to. */
+const TODAY = "2026-10-06";
 
 const event: OfficialEvent = {
   id: "marathon-2026-10-04",
@@ -99,7 +101,7 @@ function ownPlan(): Plan {
 
 test("an attached plan has the period, benefits and event of a plan made from the event", () => {
   const own = ownPlan();
-  const attached = attachToEvent(own, event, idSequence("d"));
+  const attached = attachToEvent(own, event, idSequence("d"), TODAY);
   const made = createPlan({ id: own.id, name: own.name, event, now, newId: idSequence("e") });
 
   expect(attached.officialEventId).toBe(event.id);
@@ -119,7 +121,7 @@ test("an attached plan has the period, benefits and event of a plan made from th
 test("the fixed campaigns keep their ids and whether the user entered them", () => {
   const own = ownPlan();
   const fixed = own.benefits.filter((benefit) => benefit.id !== handMade.id);
-  const attached = attachToEvent(own, event, idSequence("d"));
+  const attached = attachToEvent(own, event, idSequence("d"), TODAY);
   expect(attached.benefits.slice(event.benefits.length + 1)).toEqual(fixed);
   expect(attached.benefits[event.benefits.length + 1]?.enabled).toBe(true);
 });
@@ -127,7 +129,7 @@ test("the fixed campaigns keep their ids and whether the user entered them", () 
 test("a fixed campaign the plan lacks is added disabled, as createPlan adds it", () => {
   const own = ownPlan();
   const [, ...rest] = own.benefits;
-  const attached = attachToEvent({ ...own, benefits: rest }, event, idSequence("d"));
+  const attached = attachToEvent({ ...own, benefits: rest }, event, idSequence("d"), TODAY);
   const added = attached.benefits[event.benefits.length + 1];
   expect(added?.id).toBe("d0000000-0000-4000-8000-000000000001");
   expect(added?.enabled).toBe(false);
@@ -153,7 +155,7 @@ test("the ラクマ購入 +1倍 stays on, with the new event's days and key", ()
     id: "marathon-2026-11-19",
     period: { start: "2026-11-19", end: "2026-11-25" },
   };
-  const attached = attachToEvent(on, next, idSequence("d"));
+  const attached = attachToEvent(on, next, idSequence("d"), TODAY);
   const kept = attached.benefits.filter(isRakumaBenefit);
   expect(kept).toHaveLength(1);
   expect(kept[0]).toMatchObject({
@@ -164,20 +166,22 @@ test("the ラクマ購入 +1倍 stays on, with the new event's days and key", ()
   });
 });
 
-test("the orders stay, and one outside the new period is treated as outside it", () => {
+test("the orders stay, and one outside the new period moves into it", () => {
   const own = ownPlan();
-  const attached = attachToEvent(own, event, idSequence("d"));
-  expect(attached.orders).toEqual(own.orders);
+  const attached = attachToEvent(own, event, idSequence("d"), TODAY);
+  expect(attached.orders).toEqual([INSIDE, { ...OUTSIDE, date: TODAY }]);
 
   const result = calculate(attached, shops);
-  expect(result.warnings).toContainEqual({ type: "order-outside-period", orderId: OUTSIDE.id });
-  expect(result.shopCount).toBe(1);
+  expect(result.warnings).not.toContainEqual(
+    expect.objectContaining({ type: "order-outside-period" }),
+  );
+  expect(result.shopCount).toBe(2);
 });
 
 test("the plan and the event are not changed", () => {
   const own = ownPlan();
   const before = structuredClone({ own, event });
-  const attached = attachToEvent(own, event, idSequence("d"));
+  const attached = attachToEvent(own, event, idSequence("d"), TODAY);
   const first = attached.benefits[0];
   if (!first) throw new Error("no benefits");
   first.label = "changed";
@@ -186,8 +190,28 @@ test("the plan and the event are not changed", () => {
 
 test("carrying a held plan over attaches it to the event and releases it", () => {
   const own = { ...ownPlan(), onHold: true };
-  const carried = carryOverToEvent(own, event, idSequence("d"));
-  expect(carried).toEqual(attachToEvent({ ...own, onHold: undefined }, event, idSequence("d")));
+  const carried = carryOverToEvent(own, event, idSequence("d"), TODAY);
+  expect(carried).toEqual(
+    attachToEvent({ ...own, onHold: undefined }, event, idSequence("d"), TODAY),
+  );
   expect(carried).not.toHaveProperty("onHold");
   expect(own.onHold).toBe(true);
 });
+
+test.each([
+  ["before the event", "2026-10-01", "2026-10-04"],
+  ["on its first day", "2026-10-04", "2026-10-04"],
+  ["during the event", "2026-10-06", "2026-10-06"],
+  ["on its last day", "2026-10-09", "2026-10-09"],
+  ["after the event", "2026-10-12", "2026-10-09"],
+])(
+  "orders outside the new period move to today, or the nearest day of it, %s",
+  (_, today, date) => {
+    const period = { start: "2026-10-04", end: "2026-10-09" };
+    expect(movedOrderDate(period, today)).toBe(date);
+    const own = ownPlan();
+    const attached = attachToEvent(own, event, idSequence("d"), today);
+    expect(attached.orders).toEqual([INSIDE, { ...OUTSIDE, date }]);
+    expect(own.orders).toEqual([INSIDE, OUTSIDE]);
+  },
+);

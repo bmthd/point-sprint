@@ -1,4 +1,10 @@
-import { type Benefit, eventPlanPeriod, type OfficialEvent, type Plan } from "@workspaces/domain";
+import {
+  type Benefit,
+  eventPlanPeriod,
+  movedOrderDate,
+  type OfficialEvent,
+  type Plan,
+} from "@workspaces/domain";
 import { Button, Card, Field, List, Modal, NativeSelect, Text } from "@workspaces/ui";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { type RefObject, useEffect, useState } from "react";
@@ -6,6 +12,7 @@ import { planAtom } from "#/state/derived.ts";
 import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
 import { useToday } from "#/routes/-use-today.ts";
+import { monthDay, tokyoToday } from "#/ui/dates.ts";
 import { isAddedCampaign } from "./campaign-toggles.tsx";
 import { useSaveSettingsChange, whenText } from "./settings-shared.ts";
 
@@ -53,6 +60,7 @@ export function EventAttacher({ planId }: { planId: string }) {
   const events = useAtomValue(officialEventsAtom);
   const attach = useSetAtom(attachToEventAtom);
   const save = useSaveSettingsChange(planId);
+  const today = useToday(now);
   if (!plan || plan.officialEventId !== undefined || events.length === 0) return null;
   return (
     <Card.Root as="section" aria-label="公式イベント">
@@ -64,7 +72,8 @@ export function EventAttacher({ planId }: { planId: string }) {
           note="イベントの前に作ったプランを、あとから公開されたイベントに結びつけます。期間と特典がイベントのものになります。"
           action="結びつける"
           title="公式イベントに結びつけますか？"
-          onChoose={(event) => save(attach({ planId: plan.id, event }))}
+          today={today}
+          onChoose={(event, today) => save(attach({ planId: plan.id, event, today }))}
         />
       </Card.Body>
     </Card.Root>
@@ -106,12 +115,17 @@ export function EventCarryOver({ planId }: { planId: string }) {
       action="引き継ぐ"
       title="別のイベントに引き継ぎますか？"
       releasesHold={plan.onHold === true}
-      onChoose={(event) => save(carryOver({ planId: plan.id, event }))}
+      today={today}
+      onChoose={(event, today) => save(carryOver({ planId: plan.id, event, today }))}
     />
   );
 }
 
-/** Picks one of `events`, and `onChoose` it after saying what the event's period and benefits replace. */
+/**
+ * Picks one of `events`, and `onChoose` it after saying what the event's period and benefits
+ * replace and which day the orders outside its period move to. `today` is unset until hydrated,
+ * where the day is taken when it is chosen.
+ */
 function EventPicker({
   plan,
   events,
@@ -121,6 +135,7 @@ function EventPicker({
   action,
   title,
   releasesHold = false,
+  today,
   onChoose,
 }: {
   plan: Plan;
@@ -131,11 +146,13 @@ function EventPicker({
   action: string;
   title: string;
   releasesHold?: boolean;
-  onChoose: (event: OfficialEvent) => void;
+  today: string | undefined;
+  onChoose: (event: OfficialEvent, today: string) => void;
 }) {
   const [eventId, setEventId] = useState("");
   const event = events.find((candidate) => candidate.id === eventId);
   const period = event ? eventPlanPeriod(event) : undefined;
+  const movedTo = period && movedOrderDate(period, today ?? tokyoToday(now()));
   const outside = period
     ? plan.orders.filter((order) => order.date < period.start || order.date > period.end).length
     : 0;
@@ -171,8 +188,8 @@ function EventPicker({
             <List.Item>5と0のつく日などは、エントリーの状態ごと残ります。</List.Item>
             {outside > 0 ? (
               <List.Item>
-                期間の外になる注文が {outside}{" "}
-                件あります。注文は残り、期間の外の注文として扱います。
+                期間の外になる注文が {outside} 件あります。{movedTo ? monthDay(movedTo) : ""}{" "}
+                の注文に移します。
               </List.Item>
             ) : null}
             {releasesHold ? (
@@ -184,7 +201,7 @@ function EventPicker({
         success={{ children: action, colorScheme: "primary" }}
         onSuccess={(onClose) => {
           if (event) {
-            onChoose(event);
+            onChoose(event, today ?? tokyoToday(now()));
             setEventId("");
           }
           onClose();
