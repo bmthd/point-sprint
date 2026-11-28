@@ -1,6 +1,6 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import type { Plan } from "@workspaces/domain";
-import { expect, expectTypeOf, test } from "vitest";
+import { expect, expectTypeOf, test } from "vite-plus/test";
 import { appQueryOptions } from "./app-query-options.ts";
 import { queryKeys } from "./queries.ts";
 

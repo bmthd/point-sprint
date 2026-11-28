@@ -8,7 +8,7 @@ import {
   type Shop,
   standardSpu,
 } from "@workspaces/domain";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { createIndexedDbRepository } from "./indexed-db-repository.ts";
 import { OutdatedDatabaseError } from "./repository.ts";
 

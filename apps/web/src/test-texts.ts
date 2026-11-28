@@ -1,5 +1,5 @@
-import { expect } from "vitest";
-import type { Locator } from "vitest/browser";
+import { expect } from "vite-plus/test";
+import type { Locator } from "vite-plus/test/browser";
 
 /** Expects `locator` to match one element per text, in this order, each with exactly that text. */
 export async function expectTexts(locator: Locator, texts: readonly string[]) {

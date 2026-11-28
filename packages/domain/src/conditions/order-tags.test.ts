@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { campaignTemplates } from "#/master/campaigns.ts";
 import { hasOrderTagCampaign } from "./order-tags.ts";
 

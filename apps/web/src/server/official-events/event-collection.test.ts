@@ -1,5 +1,5 @@
 import { MOBILE_SPU_ID } from "@workspaces/domain";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import {
   type PageReading,
   type StoredEvent,

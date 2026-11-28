@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { BANK_CARD_ID, BANK_SALARY_ID, standardSpu } from "#/master/spu.ts";
 import { BenefitSchema } from "#/model/benefit.ts";
 import { migrateRow, migrations } from "./index.ts";

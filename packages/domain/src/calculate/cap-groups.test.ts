@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import type { Benefit } from "#/model/benefit.ts";
 import { capGroupKey } from "./cap-groups.ts";
 

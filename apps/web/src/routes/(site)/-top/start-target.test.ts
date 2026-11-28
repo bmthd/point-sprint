@@ -1,5 +1,5 @@
 import { type OfficialEvent, type Plan } from "@workspaces/domain";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { eventPlanName, startLabel, startTarget } from "./start-target.ts";
 
 const TODAY = "2026-10-05";

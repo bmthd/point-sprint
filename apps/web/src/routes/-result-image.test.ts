@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { imageSize } from "./-share/result-card.ts";
 import { renderResultImage } from "./-result-image.ts";
 

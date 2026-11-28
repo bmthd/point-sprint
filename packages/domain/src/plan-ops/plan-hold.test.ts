@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { type Plan, PlanSchema } from "#/model/plan.ts";
 import { togglePlanHold } from "./plan-hold.ts";
 

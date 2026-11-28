@@ -1,5 +1,5 @@
 import { parseMarkdown } from "@tanstack/markdown/parser";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { markdownExtensions } from "./-markdown-extensions.ts";
 
 const parse = (source: string) => parseMarkdown(source, { extensions: markdownExtensions });

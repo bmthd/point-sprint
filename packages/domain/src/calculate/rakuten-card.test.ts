@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { BANK_CARD_ID, CARD_BONUS_ID, CARD_NORMAL_ID } from "#/master/spu.ts";
 import { type Order, paidWithRakutenCard, withRakutenCard } from "#/model/order.ts";
 import type { Plan } from "#/model/plan.ts";

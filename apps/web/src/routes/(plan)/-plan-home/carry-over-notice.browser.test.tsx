@@ -1,6 +1,6 @@
 import type { Plan } from "@workspaces/domain";
-import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
-import { page } from "vitest/browser";
+import { beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import {
   makePlan,

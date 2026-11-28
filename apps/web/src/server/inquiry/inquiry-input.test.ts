@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { InquiryInputSchema } from "./inquiry-input.ts";
 
 const valid = { name: "", email: "user@example.com", wantsReply: true, body: "質問です" };

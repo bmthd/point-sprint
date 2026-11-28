@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { cardGlyphs } from "./card-glyphs.ts";
 import {
   EVENT_KINDS,

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { defaultDescription, defaultTitle, pageHead } from "./page-head.ts";
 import { siteUrl } from "./site-url.ts";
 

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { migrateRow } from "./index.ts";
 
 test("moves the day caps of a plan saved at version 2 to occurrence caps", () => {

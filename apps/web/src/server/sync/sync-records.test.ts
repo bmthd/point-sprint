@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { memoryD1 } from "#/server/shared/memory-d1.ts";
 import { type RemoteRecord, LIMITS, deleteAccount, pull, push } from "./sync-records.ts";
 

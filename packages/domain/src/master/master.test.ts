@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { BenefitSchema } from "#/model/benefit.ts";
 import { CampaignTemplateSchema } from "#/model/campaign-template.ts";
 import { campaignTemplates } from "./campaigns.ts";

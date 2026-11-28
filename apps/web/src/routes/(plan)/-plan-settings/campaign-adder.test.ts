@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { campaignTemplates, instantiateCampaign, type Plan } from "@workspaces/domain";
 import { defaultInput } from "./campaign-adder.tsx";
 

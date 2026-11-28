@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { Order } from "#/model/order.ts";
 import type { Plan } from "#/model/plan.ts";
 import {
