@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { type Notice, newestFirst, notices, paragraphs } from "./notices.ts";
 
 const notice = (date: string, title: string): Notice => ({ id: title, date, title, body: "" });

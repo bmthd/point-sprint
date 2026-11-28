@@ -6,7 +6,7 @@ import {
   type Shop,
   type SpuMonth,
 } from "@workspaces/domain";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { createIndexedDbRepository } from "./indexed-db-repository.ts";
 import { createMemoryRepository } from "./memory-repository.ts";
 import type { Repository } from "./repository.ts";

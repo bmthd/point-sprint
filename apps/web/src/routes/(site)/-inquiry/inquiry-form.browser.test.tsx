@@ -1,7 +1,7 @@
 import { Provider, createStore } from "jotai";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
 import type { InquiryResult } from "#/server/inquiry/inquiry.ts";
 import { InquiryForm, inquirySenderAtom, type SendInquiry } from "./inquiry-form.tsx";

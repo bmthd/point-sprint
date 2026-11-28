@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { DateRuleSchema } from "./common.ts";
 import { DEFAULT_ACCOUNT_ID } from "./account.ts";
 import { PlanSchema, ProfileSchema, accountsOf, planAccountId } from "./plan.ts";

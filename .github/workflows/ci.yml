@@ -72,18 +72,27 @@ jobs:
           cache: true
           mise-env: dev
       - run: pnpm install --frozen-lockfile
+      # Vite Task replays the checks whose inputs match a result kept by an earlier run. Each run keeps
+      # a new entry, as an entry cannot be replaced, and restores the newest one. Restored after the
+      # install, which may rewrite node_modules. A failed job keeps nothing.
+      - name: Restore the task results
+        uses: actions/cache@v4.3.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-quality-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-quality-${{ runner.os }}-${{ runner.arch }}-
       - parallel:
           # Only formatting and spelling read the Markdown at the root and .github.
           - name: Lint
             if: needs.changes.outputs.app == 'true'
-            run: pnpm lint
+            run: pnpm exec vp run lint
           - name: Check formatting
-            run: pnpm fmt:check
+            run: pnpm exec vp run fmt:check
           - name: Check types
             if: needs.changes.outputs.app == 'true'
-            run: pnpm type:check
+            run: pnpm exec vp run type:check
           - name: Check spelling
-            run: pnpm spell:check
+            run: pnpm exec vp run spell:check
           - name: Build
             if: needs.changes.outputs.app == 'true'
             run: pnpm build
@@ -165,6 +174,13 @@ jobs:
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
+      # As in the Quality job.
+      - name: Restore the task results
+        uses: actions/cache@v4.3.0
+        with:
+          path: node_modules/.vite/task-cache
+          key: vite-task-test-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: vite-task-test-${{ runner.os }}-${{ runner.arch }}-
       - name: Restore Playwright Chromium
         id: playwright
         uses: actions/cache@v4.3.0
@@ -177,9 +193,9 @@ jobs:
             if: steps.playwright.outputs.cache-hit != 'true'
             run: pnpm --filter web exec playwright install --with-deps chromium
           - name: Run tests
-            run: pnpm test --project '!web-browser'
+            run: pnpm exec vp run test --project '!web-browser'
       - name: Run browser tests
-        run: pnpm test --project web-browser
+        run: pnpm exec vp run test --project web-browser
 
   e2e:
     name: E2E (${{ matrix.shard }})

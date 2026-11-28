@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import type { OfficialEvent } from "#/model/official-event.ts";
 import { eventMasterRunsOut, missingYearlyEvents } from "./event-coverage.ts";
 

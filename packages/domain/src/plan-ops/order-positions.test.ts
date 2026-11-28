@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { orderPositions } from "./order-positions.ts";
 
 const changedIds = (previous: ReadonlyMap<string, number>, next: ReadonlyMap<string, number>) =>

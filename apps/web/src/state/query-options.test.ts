@@ -2,7 +2,7 @@ import { QueryClient } from "@tanstack/react-query";
 import type { OfficialEvent, Plan } from "@workspaces/domain";
 import { createStore } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
-import { expect, expectTypeOf, test } from "vitest";
+import { expect, expectTypeOf, test } from "vite-plus/test";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import { officialEventsQueryAtom, officialEventsSourceAtom } from "#/routes/-official-events.ts";
 import {

@@ -1,4 +1,4 @@
-import { definePlugin, defineRule } from "@oxlint/plugins";
+import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import { conditions, styleProperties } from "@yamada-ui/react/core";
 
 const styleProps = new Set<string>(styleProperties);

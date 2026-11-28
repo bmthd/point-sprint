@@ -1,5 +1,5 @@
 import type { SyncRow } from "@workspaces/domain";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import {
   decryptRecord,
   deriveKeys,

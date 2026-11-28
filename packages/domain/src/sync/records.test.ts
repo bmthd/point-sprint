@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { type SyncRow, wins } from "./records.ts";
 
 const row = (updatedAt: string, value: unknown = { name: "a" }): SyncRow => ({

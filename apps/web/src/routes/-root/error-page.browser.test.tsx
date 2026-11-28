@@ -7,9 +7,9 @@ import {
 } from "@tanstack/react-router";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page } from "vite-plus/test/browser";
 import { ErrorPage } from "./error-page.tsx";
 
 test("shows the error page without the error, and reloads the page", async () => {

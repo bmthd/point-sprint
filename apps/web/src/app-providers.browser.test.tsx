@@ -2,7 +2,7 @@ import { CURRENT_SCHEMA_VERSION } from "@workspaces/domain";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
 import { useAtomValue } from "jotai";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 import { AppProviders } from "./app-providers.tsx";
 import { plansQueryAtom } from "./state/query-atoms.ts";

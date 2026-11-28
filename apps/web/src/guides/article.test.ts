@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { articleDates, japaneseDate, newestFirst, parseArticle } from "./article.ts";
 import { loadArticle, loadArticles } from "./articles.ts";
 

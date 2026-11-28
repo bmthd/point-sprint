@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { type Locator, page, userEvent } from "vitest/browser";
+import { beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { type Locator, page, userEvent } from "vite-plus/test/browser";
 import type { ItemLookup, ItemLookupFailure, ItemLookupResult } from "#/rakuten/item-lookup.ts";
 import type { RakutenItem } from "#/rakuten/item-search.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";

@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { channels, parseUrl } from "./index.ts";
 
 test("parses an Ichiba item URL", () => {
