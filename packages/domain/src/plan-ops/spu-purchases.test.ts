@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { BOOKS_SPU_ID, KOBO_SPU_ID } from "#/master/spu.ts";
 import { DEFAULT_ACCOUNT_ID } from "#/model/account.ts";
 import type { ChannelId } from "#/model/common.ts";

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { LineItem } from "#/model/order.ts";
 import { taxExcludedTarget, taxIncludedTarget } from "./target-amount.ts";
 

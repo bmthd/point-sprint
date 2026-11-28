@@ -5,7 +5,7 @@ import {
   type SyncRow,
   orderRowId,
 } from "@workspaces/domain";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { createMemoryRepository } from "./memory-repository.ts";
 import { encryptRow } from "./sync-crypto.ts";
 import { createSyncRunner, syncOnce } from "./sync-engine.ts";

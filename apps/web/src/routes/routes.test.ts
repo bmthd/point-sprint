@@ -1,6 +1,6 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import * as v from "valibot";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { getRouter } from "#/router.tsx";
 import { PlanSearchSchema } from "./(plan)/-plan-search.ts";
 import { Route as planRoute } from "./(plan)/plan.tsx";

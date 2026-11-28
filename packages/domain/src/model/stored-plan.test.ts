@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { Order } from "./order.ts";
 import type { Plan } from "./plan.ts";
 import { OrderRowSchema, joinPlan, splitPlan } from "./stored-plan.ts";

@@ -1,6 +1,6 @@
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 import type { GuideItem } from "#/guides/guide-items.ts";
 import { GuideItemList } from "./-guide-item-list.tsx";

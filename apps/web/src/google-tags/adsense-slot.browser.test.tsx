@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
 import { AdsenseSlot } from "./adsense-slot.tsx";
 

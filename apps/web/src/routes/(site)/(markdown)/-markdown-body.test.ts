@@ -1,5 +1,5 @@
 import { renderHtml } from "@tanstack/markdown/html";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import about from "./-markdown/about.md?raw";
 import help from "./-markdown/help.md?raw";
 import privacy from "./-markdown/privacy.md?raw";

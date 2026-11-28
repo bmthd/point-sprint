@@ -1,4 +1,4 @@
-import { definePlugin, defineRule, type Context, type ESTree } from "@oxlint/plugins";
+import { definePlugin, defineRule, type Context, type ESTree } from "vite-plus/lint/plugins";
 
 type Node = ESTree.Node;
 type Function = ESTree.Function | ESTree.ArrowFunctionExpression;

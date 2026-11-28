@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import type { GuideItem, GuideItemSearch } from "./guide-items.ts";
 import { loadArticle } from "./articles.ts";
 import { itemQueriesIn, itemQueryKey } from "./item-query.ts";

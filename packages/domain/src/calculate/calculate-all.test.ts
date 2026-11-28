@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import type { Benefit } from "#/model/benefit.ts";
 import type { LineItem, Order } from "#/model/order.ts";
 import { DEFAULT_ACCOUNT_ID } from "#/model/account.ts";

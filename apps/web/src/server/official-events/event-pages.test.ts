@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { periodOf } from "./event-pages.ts";
 
 test("reads the days of a period and their times", () => {

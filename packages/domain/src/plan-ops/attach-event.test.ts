@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { calculate } from "#/calculate/calculate.ts";
 import { createPlan } from "#/master/create-plan.ts";
 import { isRakumaBenefit } from "#/master/rakuma.ts";

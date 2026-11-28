@@ -1,8 +1,8 @@
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { render } from "vitest-browser-react";
-import { userEvent } from "vitest/browser";
+import { userEvent } from "vite-plus/test/browser";
 import { CommitField } from "./commit-field.tsx";
 import { AmountSchema } from "@workspaces/domain";
 

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { parseTypedDate } from "./-date-picker-field.tsx";
 
 describe("parseTypedDate", () => {

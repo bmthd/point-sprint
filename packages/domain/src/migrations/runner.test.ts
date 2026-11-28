@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { CURRENT_SCHEMA_VERSION, type Migration, migrateRow, seedRows } from "./index.ts";
 
 const list: Migration[] = [

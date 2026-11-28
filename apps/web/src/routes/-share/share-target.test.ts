@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { resultShareTarget, shareLinks, shareMessage, siteShareTarget } from "./share-target.ts";
 import { siteUrl } from "#/site-url.ts";
 

@@ -1,5 +1,5 @@
 import type { DatabaseSync } from "node:sqlite";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { type ReadPages, collectEvents } from "./collect-events.ts";
 import { MARATHON_URL } from "./event-pages.ts";
 import { d1EventStore, lastCheckedAt, publishedEvents } from "./event-store.ts";

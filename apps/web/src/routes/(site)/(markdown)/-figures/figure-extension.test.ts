@@ -1,5 +1,5 @@
 import { parseMarkdown } from "@tanstack/markdown/parser";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import help from "#/routes/(site)/(markdown)/-markdown/help.md?raw";
 import { figureExtension } from "./figure-extension.ts";
 import { helpFigureMarks } from "./figure-marks.ts";

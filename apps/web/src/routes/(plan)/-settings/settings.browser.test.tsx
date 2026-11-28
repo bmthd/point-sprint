@@ -7,8 +7,8 @@ import {
   createRouter,
 } from "@tanstack/react-router";
 import { DEFAULT_ACCOUNT_ID, standardSpu } from "@workspaces/domain";
-import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { createIndexedDbRepository } from "#/storage/indexed-db-repository.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";

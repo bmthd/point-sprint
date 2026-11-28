@@ -20,9 +20,7 @@ const verifyRegistration = (async (options: Parameters<typeof verifyRegistration
       }
     : { verified: false }) as unknown as typeof verifyRegistrationResponse;
 
-const verifyAuthentication = (async (
-  options: Parameters<typeof verifyAuthenticationResponse>[0],
-) =>
+const verifyAuthentication = (async (options: Parameters<typeof verifyAuthenticationResponse>[0]) =>
   options.response.response.clientDataJSON === options.expectedChallenge
     ? { verified: true, authenticationInfo: { newCounter: 0 } }
     : { verified: false }) as unknown as typeof verifyAuthenticationResponse;

@@ -1,4 +1,4 @@
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { readRakutenConfig } from "./config.ts";
 import { type ItemLookup, type ItemLookupResult, cachedLookup } from "./item-lookup.ts";
 import { type ItemPage, type LookupResult, searchItemPage, searchItems } from "./item-search.ts";

@@ -1,5 +1,5 @@
 import type { OfficialEvent } from "@workspaces/domain";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { type PageCache, cachedTopPage } from "./top-page-cache.ts";
 
 const marathon: OfficialEvent = {

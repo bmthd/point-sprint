@@ -1,5 +1,5 @@
 import { renderHtml } from "@tanstack/markdown/html";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { loadArticles } from "#/guides/articles.ts";
 import { guideExtensions } from "#/guides/markdown.ts";
 import { guideSections, splitIntroduction } from "./-guide-toc.tsx";

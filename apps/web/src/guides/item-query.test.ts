@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { itemQueriesIn, itemQueryKey, parseItemsLine } from "./item-query.ts";
 
 test("reads quoted and bare values, and turns numbers into numbers", () => {

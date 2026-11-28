@@ -10,8 +10,8 @@ import {
   DEFAULT_ACCOUNT_ID,
   spuIdsIn,
 } from "@workspaces/domain";
-import { beforeEach, expect, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { beforeEach, expect, test, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import {
   PLAN,
