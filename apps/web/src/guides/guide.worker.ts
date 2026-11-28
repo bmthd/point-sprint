@@ -14,9 +14,12 @@ let search: GuideItemSearch | undefined;
 function serverItemSearch() {
   const config = workerRakutenConfig();
   if (!config) return undefined;
-  const endpoint = import.meta.env.GUIDE_ITEMS_ENDPOINT ?? ITEM_SEARCH_ENDPOINT;
-  search ??= guideItemSearch((params) =>
-    searchItems(config, params, { endpoint, origin: ALLOWED_ORIGIN }),
+  const standIn = import.meta.env.GUIDE_ITEMS_ENDPOINT;
+  const endpoint = standIn ?? ITEM_SEARCH_ENDPOINT;
+  // The stand-in has no rate to keep under, so its calls do not wait for one another.
+  search ??= guideItemSearch(
+    (params) => searchItems(config, params, { endpoint, origin: ALLOWED_ORIGIN }),
+    standIn ? { intervalMs: 0 } : undefined,
   );
   return search;
 }
