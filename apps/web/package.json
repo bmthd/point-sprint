@@ -6,8 +6,8 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "dev": "node scripts/migrate-db.ts --local && dotenvx run -q -f ../../.env.development -- vite dev",
-    "build": "dotenvx run -q -f ../../.env.development -- vite build && node scripts/check-prerender.ts",
+    "dev": "node scripts/migrate-db.ts --local && dotenvx run -q -f ../../.env.development -- vp dev",
+    "build": "dotenvx run -q -f ../../.env.development -- vp build && node scripts/check-prerender.ts",
     "db:migrate": "node scripts/migrate-db.ts"
   },
   "dependencies": {
