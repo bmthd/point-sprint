@@ -2,7 +2,8 @@ name: CI
 
 # Docs, the Markdown at the root and .github are never read by the site, its tests or its build.
 # A push to main of only those runs nothing. A pull request still runs every job, since the
-# ruleset requires them, and its jobs skip by what the "changes" job finds.
+# ruleset requires them, and each job skips its steps when only those changed. Each job finds that
+# itself, so that none waits for another job to start.
 on:
   pull_request:
   push:
@@ -23,35 +24,8 @@ permissions:
   contents: read
 
 jobs:
-  changes:
-    name: Changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      pull-requests: read
-    outputs:
-      app: ${{ steps.files.outputs.app }}
-    steps:
-      # The same paths as on.push.paths above. A push got here only through them, and a list that
-      # cannot be read (a diff too large) counts as touching the app.
-      - id: files
-        run: |
-          app=true
-          if [ "$EVENT" = pull_request ] && files=$(gh pr diff "$PR_NUMBER" --name-only) &&
-            ! grep -qvE '^(docs/|\.github/|[^/]+\.md$)' <<< "$files" &&
-            ! grep -qE '^\.github/(workflows/ci\.yml|actions/)' <<< "$files"; then
-            app=false
-          fi
-          echo "app=$app" >> "$GITHUB_OUTPUT"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          EVENT: ${{ github.event_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-
   quality:
     name: Quality
-    needs: changes
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -61,6 +35,8 @@ jobs:
       # To comment the bundle size on the pull request.
       pull-requests: write
     steps:
+      - id: changes
+        uses: $/.github/actions/app-changed
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
@@ -84,22 +60,22 @@ jobs:
       - parallel:
           # Only formatting and spelling read the Markdown at the root and .github.
           - name: Lint
-            if: needs.changes.outputs.app == 'true'
+            if: steps.changes.outputs.app == 'true'
             run: pnpm exec vp run lint
           - name: Check formatting
             run: pnpm exec vp run fmt:check
           - name: Check types
-            if: needs.changes.outputs.app == 'true'
+            if: steps.changes.outputs.app == 'true'
             run: pnpm exec vp run type:check
           - name: Check spelling
             run: pnpm exec vp run spell:check
           - name: Build
-            if: needs.changes.outputs.app == 'true'
+            if: steps.changes.outputs.app == 'true'
             run: pnpm build
       # A pull request compares with the latest run on main that kept the sizes. Without one, the
       # summary shows the sizes alone.
       - name: Measure bundle size
-        if: needs.changes.outputs.app == 'true'
+        if: steps.changes.outputs.app == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -121,7 +97,7 @@ jobs:
       # One comment per pull request, rewritten by each run. A pull request from a fork gets a token
       # that cannot comment, and goes without.
       - name: Comment the bundle size
-        if: github.event_name == 'pull_request' && needs.changes.outputs.app == 'true'
+        if: github.event_name == 'pull_request' && steps.changes.outputs.app == 'true'
         continue-on-error: ${{ github.event.pull_request.head.repo.fork }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -140,7 +116,7 @@ jobs:
             gh pr comment "$PR_NUMBER" --body "$body"
           fi
       - name: Keep the bundle size
-        if: github.event_name == 'push' && needs.changes.outputs.app == 'true'
+        if: github.event_name == 'push' && steps.changes.outputs.app == 'true'
         uses: actions/upload-artifact@v4.6.2
         with:
           name: bundle-size
@@ -161,8 +137,9 @@ jobs:
   # matrix. The ruleset requires "Tests" below, not the shards.
   test:
     name: Tests (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -172,23 +149,30 @@ jobs:
     env:
       SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
+      - id: changes
+        uses: $/.github/actions/app-changed
       - uses: actions/checkout@v7.0.1
+        if: steps.changes.outputs.app == 'true'
         with:
           persist-credentials: false
           # The guides' dates are read from the git log (apps/web/src/guides/git-dates.ts).
           fetch-depth: 0
       - uses: $/.github/actions/setup
+        if: steps.changes.outputs.app == 'true'
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
+        if: steps.changes.outputs.app == 'true'
       # As in the Quality job, apart for each shard, whose entries would otherwise share a key.
       - name: Restore the task results
+        if: steps.changes.outputs.app == 'true'
         uses: actions/cache@v4.3.0
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-test-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: vite-task-test-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}-
       - name: Restore Playwright Chromium
+        if: steps.changes.outputs.app == 'true'
         id: playwright
         uses: actions/cache@v4.3.0
         with:
@@ -197,17 +181,20 @@ jobs:
       # Only the web-browser project needs Chromium, so the other projects run while it installs.
       - parallel:
           - name: Install Chromium
-            if: steps.playwright.outputs.cache-hit != 'true'
+            if: steps.changes.outputs.app == 'true' && steps.playwright.outputs.cache-hit != 'true'
             run: pnpm --filter web exec playwright install --with-deps chromium
           - name: Run tests
+            if: steps.changes.outputs.app == 'true'
             run: pnpm exec vp run test --project '!web-browser' --shard="$SHARD"
       - name: Run browser tests
+        if: steps.changes.outputs.app == 'true'
         run: pnpm exec vp run test --project web-browser --shard="$SHARD"
 
   e2e:
     name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: changes
-    if: needs.changes.outputs.app == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -215,31 +202,38 @@ jobs:
       matrix:
         shard: [1, 2, 3]
     steps:
+      - id: changes
+        uses: $/.github/actions/app-changed
       - uses: actions/checkout@v7.0.1
+        if: steps.changes.outputs.app == 'true'
         with:
           persist-credentials: false
           # The guides' dates are read from the git log (apps/web/src/guides/git-dates.ts).
           fetch-depth: 0
       - uses: $/.github/actions/setup
+        if: steps.changes.outputs.app == 'true'
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      # The build needs no browser, so Chromium is restored, and installed when not kept, meanwhile.
-      - name: Build
-        id: build
-        background: true
-        run: pnpm build:e2e
-      - name: Restore Playwright Chromium
-        id: playwright
-        uses: actions/cache@v4.3.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
+        if: steps.changes.outputs.app == 'true'
+      # The build needs no browser, so Chromium is restored meanwhile. Installing it, only when it
+      # was not kept, waits for the build.
+      - parallel:
+          - name: Build
+            if: steps.changes.outputs.app == 'true'
+            run: pnpm build:e2e
+          - name: Restore Playwright Chromium
+            if: steps.changes.outputs.app == 'true'
+            id: playwright
+            uses: actions/cache@v4.3.0
+            with:
+              path: ~/.cache/ms-playwright
+              key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install Chromium
-        if: steps.playwright.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.app == 'true' && steps.playwright.outputs.cache-hit != 'true'
         run: pnpm --filter web exec playwright install --with-deps chromium
-      - wait: build
       - name: Run E2E tests
+        if: steps.changes.outputs.app == 'true'
         run: pnpm --filter web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload Playwright failure artifacts
         if: ${{ failure() }}
@@ -253,12 +247,12 @@ jobs:
   # The one check the ruleset requires for the tests and the E2E tests.
   test-result:
     name: Tests
-    needs: [changes, test, e2e]
+    needs: [test, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      # Passes when the shards passed, or were skipped because the app did not change.
+      # Passes when every shard passed. A shard skips its steps when the app did not change.
       - env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: test "$FAILED" = false

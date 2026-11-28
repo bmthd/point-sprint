@@ -1,0 +1,30 @@
+name: Find whether the app changed
+description: >-
+  Whether the push or pull request touches the app: anything but the docs, the Markdown at the root
+  and .github, apart from the CI workflow and the actions. Needs pull-requests read.
+
+outputs:
+  app:
+    description: '"true" when the app changed, "false" when only the docs did.'
+    value: ${{ steps.files.outputs.app }}
+
+runs:
+  using: composite
+  steps:
+    # The same paths as on.push.paths of ci.yml. A push got there only through them, and a list that
+    # cannot be read (a diff too large) counts as touching the app.
+    - id: files
+      shell: bash
+      run: |
+        app=true
+        if [ "$EVENT" = pull_request ] && files=$(gh pr diff "$PR_NUMBER" --name-only) &&
+          ! grep -qvE '^(docs/|\.github/|[^/]+\.md$)' <<< "$files" &&
+          ! grep -qE '^\.github/(workflows/ci\.yml|actions/)' <<< "$files"; then
+          app=false
+        fi
+        echo "app=$app" >> "$GITHUB_OUTPUT"
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        EVENT: ${{ github.event_name }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
