@@ -111,7 +111,11 @@ export default defineConfig({
           ],
         },
       },
-      "spell:check": { command: "cspell ." },
+      // cspell lists node_modules before ignoring it, and the build writes there while this runs.
+      "spell:check": {
+        command: "cspell .",
+        cache: { input: [{ auto: true }, "!**/node_modules/**"] },
+      },
       test: { command: "vp test run" },
     },
   },
