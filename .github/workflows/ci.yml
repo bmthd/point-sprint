@@ -2,7 +2,7 @@ name: CI
 
 # Docs, the Markdown at the root and .github are never read by the site, its tests or its build.
 # A push to main of only those runs nothing. A pull request still runs every job, since the
-# ruleset requires them, and its jobs skip their steps by what the "changes" job finds.
+# ruleset requires them, and its jobs skip by what the "changes" job finds.
 on:
   pull_request:
   push:
@@ -148,13 +148,20 @@ jobs:
         with:
           executable: ${{ steps.jactionlint.outputs.path }}
 
-  # A skipped job passes the ruleset's required check.
+  # The shards are split by the number of shards alone, so another shard is one more entry in the
+  # matrix. The ruleset requires "Tests" and "E2E" below, not the shards.
   test:
-    name: Tests
+    name: Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    env:
+      SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -177,60 +184,76 @@ jobs:
             if: steps.playwright.outputs.cache-hit != 'true'
             run: pnpm --filter web exec playwright install --with-deps chromium
           - name: Run tests
-            run: pnpm test --project '!web-browser'
+            run: pnpm test --project '!web-browser' --shard="$SHARD"
       - name: Run browser tests
-        run: pnpm test --project web-browser
+        run: pnpm test --project web-browser --shard="$SHARD"
+
+  test-result:
+    name: Tests
+    needs: [changes, test]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Passes when the shards passed, or were skipped because the app did not change.
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false
 
   e2e:
-    name: E2E (${{ matrix.shard }})
+    name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - shard: "1/2"
-            artifact_suffix: shard-1-of-2
-          - shard: "2/2"
-            artifact_suffix: shard-2-of-2
-    # A matrix job skipped as a whole never expands its name, so the required "E2E (1/2)" would
-    # wait forever. Its steps are skipped instead.
+        shard: [1, 2, 3]
     steps:
-      - if: needs.changes.outputs.app == 'true'
-        uses: actions/checkout@v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
           # The guides' dates are read from the git log (apps/web/src/guides/git-dates.ts).
           fetch-depth: 0
-      - if: needs.changes.outputs.app == 'true'
-        uses: $/.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: true
-      - if: needs.changes.outputs.app == 'true'
-        run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile
+      # The build needs no browser, so Chromium is restored, and installed when not kept, meanwhile.
+      - name: Build
+        id: build
+        background: true
+        run: pnpm build:e2e
       - name: Restore Playwright Chromium
-        if: needs.changes.outputs.app == 'true'
         id: playwright
         uses: actions/cache@v4.3.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
-      - parallel:
-          - name: Install Chromium
-            if: needs.changes.outputs.app == 'true' && steps.playwright.outputs.cache-hit != 'true'
-            run: pnpm --filter web exec playwright install --with-deps chromium
-          - name: Build
-            if: needs.changes.outputs.app == 'true'
-            run: pnpm build:e2e
+      - name: Install Chromium
+        if: steps.playwright.outputs.cache-hit != 'true'
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - wait: build
       - name: Run E2E tests
-        if: needs.changes.outputs.app == 'true'
-        run: pnpm --filter web exec playwright test --shard=${{ matrix.shard }}
+        run: pnpm --filter web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload Playwright failure artifacts
         if: ${{ failure() }}
         uses: actions/upload-artifact@v4.6.2
         with:
-          name: playwright-test-results-${{ matrix.artifact_suffix }}
+          name: playwright-test-results-shard-${{ matrix.shard }}-of-${{ strategy.job-total }}
           path: apps/web/test-results/
           if-no-files-found: ignore
           retention-days: 30
+
+  e2e-result:
+    name: E2E
+    needs: [changes, e2e]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Passes when the shards passed, or were skipped because the app did not change.
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false
