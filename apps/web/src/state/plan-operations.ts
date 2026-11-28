@@ -188,8 +188,13 @@ export const attachToEventAtom = planOperationAtom(({ event }: { event: Official
   const newIds = repeatableIds();
   return (plan) => attachToEvent(plan, event, newIds());
 });
-/** Carries the plan over to another event: attaches it as `attachToEventAtom` does, and releases its hold. */
-export const carryOverToEventAtom = planOperationAtom(({ event }: { event: OfficialEvent }) => {
-  const newIds = repeatableIds();
-  return (plan) => carryOverToEvent(plan, event, newIds());
-});
+/**
+ * Carries the plan over to another event: attaches it as `attachToEventAtom` does, releases its
+ * hold, and moves the orders outside the new period to `today` or the nearest day of it.
+ */
+export const carryOverToEventAtom = planOperationAtom(
+  ({ event, today }: { event: OfficialEvent; today: string }) => {
+    const newIds = repeatableIds();
+    return (plan) => carryOverToEvent(plan, event, newIds(), today);
+  },
+);

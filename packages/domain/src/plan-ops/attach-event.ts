@@ -2,7 +2,7 @@ import { campaignTemplates } from "#/master/campaigns.ts";
 import { instantiateCampaign } from "#/master/instantiate.ts";
 import { isRakumaBenefit, rakumaFor } from "#/master/rakuma.ts";
 import { comesWithPlan } from "#/model/campaign-template.ts";
-import type { Id } from "#/model/common.ts";
+import type { Id, IsoDate, Period } from "#/model/common.ts";
 import type { OfficialEvent } from "#/model/official-event.ts";
 import type { Plan } from "#/model/plan.ts";
 import { eventPlanPeriod } from "./presale.ts";
@@ -30,11 +30,31 @@ export function attachToEvent(plan: Plan, event: OfficialEvent, newId: () => Id)
 
 /**
  * Returns the plan carried over to another event: attached to it as `attachToEvent` does, and
- * released from hold, since it is carried over to count in the new event. The given plan and event
- * are not changed.
+ * released from hold, since it is carried over to count in the new event. The orders outside the
+ * new period move to `carryOverDate` of `today`. The given plan and event are not changed.
  */
-export function carryOverToEvent(plan: Plan, event: OfficialEvent, newId: () => Id): Plan {
+export function carryOverToEvent(
+  plan: Plan,
+  event: OfficialEvent,
+  newId: () => Id,
+  today: IsoDate,
+): Plan {
   const carried = attachToEvent(plan, event, newId);
   delete carried.onHold;
+  const { period } = carried;
+  const date = carryOverDate(period, today);
+  carried.orders = carried.orders.map((order) =>
+    order.date < period.start || order.date > period.end ? { ...order, date } : order,
+  );
   return carried;
+}
+
+/**
+ * The day that the orders outside the period move to on carrying over: today during the period,
+ * its first day before it, and its last day after it.
+ */
+export function carryOverDate(period: Period, today: IsoDate): IsoDate {
+  if (today < period.start) return period.start;
+  if (today > period.end) return period.end;
+  return today;
 }

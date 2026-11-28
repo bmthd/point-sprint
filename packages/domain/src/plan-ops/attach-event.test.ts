@@ -8,7 +8,7 @@ import type { OfficialEvent } from "#/model/official-event.ts";
 import type { Order } from "#/model/order.ts";
 import { type Plan, PlanSchema } from "#/model/plan.ts";
 import type { Shop } from "#/model/shop.ts";
-import { attachToEvent, carryOverToEvent } from "./attach-event.ts";
+import { attachToEvent, carryOverDate, carryOverToEvent } from "./attach-event.ts";
 
 const SHOP_A = "a0000000-0000-4000-8000-000000000001";
 const SHOP_B = "b0000000-0000-4000-8000-000000000002";
@@ -185,9 +185,27 @@ test("the plan and the event are not changed", () => {
 });
 
 test("carrying a held plan over attaches it to the event and releases it", () => {
-  const own = { ...ownPlan(), onHold: true };
-  const carried = carryOverToEvent(own, event, idSequence("d"));
+  const own = { ...ownPlan(), onHold: true, orders: [INSIDE] };
+  const carried = carryOverToEvent(own, event, idSequence("d"), "2026-10-06");
   expect(carried).toEqual(attachToEvent({ ...own, onHold: undefined }, event, idSequence("d")));
   expect(carried).not.toHaveProperty("onHold");
   expect(own.onHold).toBe(true);
 });
+
+test.each([
+  ["before the event", "2026-10-01", "2026-10-04"],
+  ["on its first day", "2026-10-04", "2026-10-04"],
+  ["during the event", "2026-10-06", "2026-10-06"],
+  ["on its last day", "2026-10-09", "2026-10-09"],
+  ["after the event", "2026-10-12", "2026-10-09"],
+])(
+  "orders outside the new period move to today, or the nearest day of it, %s",
+  (_, today, date) => {
+    const period = { start: "2026-10-04", end: "2026-10-09" };
+    expect(carryOverDate(period, today)).toBe(date);
+    const own = ownPlan();
+    const carried = carryOverToEvent(own, event, idSequence("d"), today);
+    expect(carried.orders).toEqual([INSIDE, { ...OUTSIDE, date }]);
+    expect(own.orders).toEqual([INSIDE, OUTSIDE]);
+  },
+);

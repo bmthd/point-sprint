@@ -1,4 +1,10 @@
-import { type Benefit, eventPlanPeriod, type OfficialEvent, type Plan } from "@workspaces/domain";
+import {
+  type Benefit,
+  carryOverDate,
+  eventPlanPeriod,
+  type OfficialEvent,
+  type Plan,
+} from "@workspaces/domain";
 import { Button, Card, Field, List, Modal, NativeSelect, Text } from "@workspaces/ui";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { type RefObject, useEffect, useState } from "react";
@@ -6,6 +12,7 @@ import { planAtom } from "#/state/derived.ts";
 import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
 import { useToday } from "#/routes/-use-today.ts";
+import { monthDay, tokyoToday } from "#/ui/dates.ts";
 import { isAddedCampaign } from "./campaign-toggles.tsx";
 import { useSaveSettingsChange, whenText } from "./settings-shared.ts";
 
@@ -73,7 +80,8 @@ export function EventAttacher({ planId }: { planId: string }) {
 
 /**
  * 「イベント」 at the top of the opened card of the plan's event: carries the plan over to another
- * event that has not ended, which also releases its hold. Says so when there is none yet.
+ * event that has not ended, which also releases its hold and moves the orders outside the new
+ * period into it. Says so when there is none yet.
  */
 export function EventCarryOver({ planId }: { planId: string }) {
   const plan = useAtomValue(planAtom(planId));
@@ -106,12 +114,18 @@ export function EventCarryOver({ planId }: { planId: string }) {
       action="引き継ぐ"
       title="別のイベントに引き継ぎますか？"
       releasesHold={plan.onHold === true}
-      onChoose={(event) => save(carryOver({ planId: plan.id, event }))}
+      outsideMovesTo={(period) => carryOverDate(period, today ?? tokyoToday(now()))}
+      onChoose={(event) =>
+        save(carryOver({ planId: plan.id, event, today: today ?? tokyoToday(now()) }))
+      }
     />
   );
 }
 
-/** Picks one of `events`, and `onChoose` it after saying what the event's period and benefits replace. */
+/**
+ * Picks one of `events`, and `onChoose` it after saying what the event's period and benefits
+ * replace. `outsideMovesTo` is the day the orders outside the event's period move to, if they move.
+ */
 function EventPicker({
   plan,
   events,
@@ -121,6 +135,7 @@ function EventPicker({
   action,
   title,
   releasesHold = false,
+  outsideMovesTo,
   onChoose,
 }: {
   plan: Plan;
@@ -131,6 +146,7 @@ function EventPicker({
   action: string;
   title: string;
   releasesHold?: boolean;
+  outsideMovesTo?: (period: { start: string; end: string }) => string;
   onChoose: (event: OfficialEvent) => void;
 }) {
   const [eventId, setEventId] = useState("");
@@ -171,8 +187,10 @@ function EventPicker({
             <List.Item>5と0のつく日などは、エントリーの状態ごと残ります。</List.Item>
             {outside > 0 ? (
               <List.Item>
-                期間の外になる注文が {outside}{" "}
-                件あります。注文は残り、期間の外の注文として扱います。
+                期間の外になる注文が {outside} 件あります。
+                {period && outsideMovesTo
+                  ? `${monthDay(outsideMovesTo(period))} の注文に移します。`
+                  : "注文は残り、期間の外の注文として扱います。"}
               </List.Item>
             ) : null}
             {releasesHold ? (
