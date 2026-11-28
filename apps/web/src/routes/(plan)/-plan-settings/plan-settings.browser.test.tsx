@@ -724,7 +724,8 @@ test("the SPU is the month's: the settings show each month's rate, and 変更 op
   expect(screen.router.state.location.state.spuFrom).toEqual({ planId: PLAN, settings: true });
 });
 
-test("attaches a plan made without an event to an event, after saying what it replaces", async () => {
+test("attaches a plan made without an event to an event, after saying what it replaces, and moves the orders outside it to its last day", async () => {
+  onNovember27();
   const event: OfficialEvent = {
     id: "marathon-2026-10",
     name: "お買い物マラソン",
@@ -760,7 +761,9 @@ test("attaches a plan made without an event to an event, after saying what it re
   await expect
     .element(dialog.getByText("期間を「お買い物マラソン」の 10/4〜10/9 にします。"))
     .toBeVisible();
-  await expect.element(dialog.getByText(/期間の外になる注文が 1 件あります/)).toBeVisible();
+  await expect
+    .element(dialog.getByText("期間の外になる注文が 1 件あります。10/9 の注文に移します。"))
+    .toBeVisible();
   await dialog.getByRole("button", { name: "キャンセル" }).click();
   expect((await storedPlan()).officialEventId).toBeUndefined();
 
@@ -775,7 +778,7 @@ test("attaches a plan made without an event to an event, after saying what it re
     { ...fixed, enabled: true },
     ...restFixed,
   ]);
-  expect(stored.orders).toEqual(own.orders);
+  expect(stored.orders).toEqual([order(0), { ...outside, date: "2026-10-09" }]);
   // Now a plan of the event, it is offered to be carried over, not attached.
   await expect
     .element(section.getByRole("combobox", { name: "公式イベントに結びつける" }))

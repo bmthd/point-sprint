@@ -182,15 +182,18 @@ export const updateBenefitAtom = planOperationAtom(
 );
 /**
  * Attaches the plan to an official event: its period and benefits become the event's, the fixed
- * campaigns stay as they are, and the orders stay.
+ * campaigns stay as they are, and the orders stay, those outside the new period moved to `today`
+ * or the nearest day of it.
  */
-export const attachToEventAtom = planOperationAtom(({ event }: { event: OfficialEvent }) => {
-  const newIds = repeatableIds();
-  return (plan) => attachToEvent(plan, event, newIds());
-});
+export const attachToEventAtom = planOperationAtom(
+  ({ event, today }: { event: OfficialEvent; today: string }) => {
+    const newIds = repeatableIds();
+    return (plan) => attachToEvent(plan, event, newIds(), today);
+  },
+);
 /**
- * Carries the plan over to another event: attaches it as `attachToEventAtom` does, releases its
- * hold, and moves the orders outside the new period to `today` or the nearest day of it.
+ * Carries the plan over to another event: attaches it as `attachToEventAtom` does, and releases
+ * its hold.
  */
 export const carryOverToEventAtom = planOperationAtom(
   ({ event, today }: { event: OfficialEvent; today: string }) => {
