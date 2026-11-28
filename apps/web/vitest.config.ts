@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+import { defineConfig } from "vite-plus";
 import { ogFonts } from "./og-fonts-plugin.ts";
 import { gitArticleDates } from "#/guides/git-dates.ts";
 

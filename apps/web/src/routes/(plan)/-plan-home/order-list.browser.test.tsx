@@ -1,9 +1,9 @@
 import type { Order } from "@workspaces/domain";
 import { useAtomValue, useSetAtom } from "jotai";
 import { type ReactNode, useEffect } from "react";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
-import { page } from "vitest/browser";
+import { page } from "vite-plus/test/browser";
 import { updateOrderAtom } from "#/state/plan-operations.ts";
 import { plansQueryAtom, shopsQueryAtom } from "#/state/query-atoms.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";

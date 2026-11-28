@@ -1,7 +1,7 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig, loadEnv } from "vite-plus";
 import { guideThumbnails } from "./guide-thumbnails-plugin.ts";
 import { gitArticleDates } from "#/guides/git-dates.ts";
 import { ogFonts } from "./og-fonts-plugin.ts";

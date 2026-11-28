@@ -3,25 +3,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "lint": "oxlint --deny-warnings",
-    "fmt": "oxfmt",
-    "fmt:check": "oxfmt --check",
+    "fmt": "vp fmt",
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
-    "type:check": "pnpm -r exec tsc --noEmit",
-    "spell:check": "cspell .",
-    "test": "vitest run",
     "build:e2e": "node apps/web/scripts/build-e2e.ts",
     "test:e2e": "pnpm build:e2e && pnpm --filter web exec playwright test",
-    "check:all": "pnpm lint && pnpm fmt:check && pnpm type:check && pnpm spell:check && pnpm test"
+    "check:all": "vp run lint && vp run fmt:check && vp run type:check && vp run spell:check && vp run test"
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "2.33.0",
     "cspell": "10.3.6",
-    "oxfmt": "0.71.0",
-    "oxlint": "1.86.0",
     "typescript": "7.0.2",
-    "vitest": "5.0.5"
+    "vite-plus": "catalog:"
   },
   "devEngines": {
     "runtime": {

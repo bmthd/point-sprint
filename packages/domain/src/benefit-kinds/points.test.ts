@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { pointsFor } from "./points.ts";
 
 const item = (lineItemId: string, orderId: string, amount: number) => ({

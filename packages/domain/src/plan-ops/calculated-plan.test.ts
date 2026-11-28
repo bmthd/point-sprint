@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { BOOKS_SPU_ID, NORMAL_POINT_ID } from "#/master/spu.ts";
 import { DEFAULT_ACCOUNT_ID } from "#/model/account.ts";
 import type { Plan } from "#/model/plan.ts";

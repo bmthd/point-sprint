@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { guideSlugs } from "./guides/files.ts";
 import { getRouter } from "./router.tsx";
 import {

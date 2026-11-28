@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import {
   BANK_CARD_ID as BANK_CARD,
   BANK_SALARY_ID as BANK_SALARY,

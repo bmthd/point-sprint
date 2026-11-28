@@ -4,7 +4,7 @@ import type {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { memoryD1 } from "#/server/shared/memory-d1.ts";
 import {
   type SyncAuthDeps,
@@ -36,9 +36,7 @@ const verifyRegistration = (async (options: Parameters<typeof verifyRegistration
       }
     : { verified: false }) as unknown as typeof verifyRegistrationResponse;
 
-const verifyAuthentication = (async (
-  options: Parameters<typeof verifyAuthenticationResponse>[0],
-) =>
+const verifyAuthentication = (async (options: Parameters<typeof verifyAuthenticationResponse>[0]) =>
   options.response.response.clientDataJSON === options.expectedChallenge
     ? { verified: true, authenticationInfo: { newCounter: 1 } }
     : { verified: false }) as unknown as typeof verifyAuthenticationResponse;

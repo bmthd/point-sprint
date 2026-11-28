@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { figureRuns, figureSize, thumbnailAlt } from "./thumbnail.ts";
 
 test("a figure's digits are drawn large and the words around them small", () => {

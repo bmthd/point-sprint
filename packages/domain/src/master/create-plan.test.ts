@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { comesWithPlan } from "#/model/campaign-template.ts";
 import type { OfficialEvent } from "#/model/official-event.ts";
 import { PlanSchema } from "#/model/plan.ts";

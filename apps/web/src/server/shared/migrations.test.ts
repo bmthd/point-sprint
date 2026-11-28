@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { memoryD1 } from "./memory-d1.ts";
 import { applyMigrations } from "./migrations.ts";
 

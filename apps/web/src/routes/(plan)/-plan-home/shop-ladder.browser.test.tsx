@@ -1,9 +1,9 @@
 import { shopAroundOutlook } from "@workspaces/domain";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
-import type { Locator } from "vitest/browser";
+import type { Locator } from "vite-plus/test/browser";
 import { expectTexts } from "#/test-texts.ts";
 import { ShopLadder } from "./shop-ladder.tsx";
 

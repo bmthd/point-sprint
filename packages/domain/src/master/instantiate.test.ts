@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { calculateAll } from "#/calculate/calculate.ts";
 import type { Benefit } from "#/model/benefit.ts";
 import type { CampaignTemplate } from "#/model/campaign-template.ts";

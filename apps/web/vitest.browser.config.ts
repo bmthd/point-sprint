@@ -1,6 +1,6 @@
 import viteReact from "@vitejs/plugin-react";
-import { playwright } from "@vitest/browser-playwright";
-import { defineConfig } from "vitest/config";
+import { playwright } from "vite-plus/test/browser-playwright";
+import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   plugins: [viteReact({ compiler: true })],

@@ -7,8 +7,8 @@ import {
 } from "@tanstack/react-router";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
-import { expect, test } from "vitest";
-import { page } from "vitest/browser";
+import { expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { figureExtension } from "./figure-extension.ts";
 import help from "#/routes/(site)/(markdown)/-markdown/help.md?raw";

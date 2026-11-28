@@ -1,4 +1,4 @@
-import { definePlugin, defineRule, type Context, type ESTree } from "@oxlint/plugins";
+import { definePlugin, defineRule, type Context, type ESTree } from "vite-plus/lint/plugins";
 
 function isEffectHook(name: string) {
   return name !== "useEffectEvent" && /^use\w*Effect$/.test(name);

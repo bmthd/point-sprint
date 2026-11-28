@@ -8,9 +8,9 @@ import {
 import { List } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Profiler, type ReactNode, useEffect } from "react";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
-import { page, userEvent } from "vitest/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { updateOrderAtom } from "#/state/plan-operations.ts";
 import { plansQueryAtom, shopsQueryAtom } from "#/state/query-atoms.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";

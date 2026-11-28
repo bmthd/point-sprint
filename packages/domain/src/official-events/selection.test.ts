@@ -1,5 +1,5 @@
 import type { OfficialEvent } from "#/model/official-event.ts";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { endedLatestFirst, startEventChoice } from "./selection.ts";
 
 const TODAY = "2026-10-05";

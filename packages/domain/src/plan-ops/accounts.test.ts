@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { DEFAULT_ACCOUNT_ID, defaultAccount } from "#/model/account.ts";
 import type { Plan } from "#/model/plan.ts";
 import { accountSettingsOf, accountIdOf, withEffectiveAccount } from "./accounts.ts";

@@ -1,6 +1,6 @@
 import { useHydrateAtoms } from "jotai/utils";
 import { syncServerAtom } from "#/routes/-sync-server.ts";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import { deriveKeys, generateMasterSecret } from "#/storage/sync-crypto.ts";

@@ -21,8 +21,8 @@ import {
   spuMonthId,
   standardSpu,
 } from "@workspaces/domain";
-import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
 import { cleanup, render } from "vitest-browser-react";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import { misalignedFields } from "#/test-layout.ts";

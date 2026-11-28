@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { calculate } from "#/calculate/calculate.ts";
 import { hasRakutenCardCampaign, rakutenCardLoss } from "#/calculate/rakuten-card.ts";
 import { PlanSchema } from "#/model/plan.ts";

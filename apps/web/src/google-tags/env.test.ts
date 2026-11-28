@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { isAdsensePaused, parseGoogleTagsEnv } from "./env.ts";
 
 test("reads the measurement and AdSense client IDs", () => {

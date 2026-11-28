@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import type { Order } from "#/model/order.ts";
 import { orderPoints } from "./order-points.ts";
 import type { BreakdownRow } from "./types.ts";

@@ -1,5 +1,5 @@
 import type { Shop } from "@workspaces/domain";
-import { expect, test } from "vitest";
+import { expect, test } from "vite-plus/test";
 import { NEW_SHOP, type ShopChoice, shopToSave } from "./-order-fields.tsx";
 
 const shop = (fields: Partial<Shop> & Pick<Shop, "id" | "name">): Shop => ({

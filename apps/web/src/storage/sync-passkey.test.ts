@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "vite-plus/test";
 import { createMemoryRepository } from "./memory-repository.ts";
 import { toBase64Url, parseRecoveryCode } from "./sync-crypto.ts";
 import {
