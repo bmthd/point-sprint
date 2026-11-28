@@ -149,7 +149,7 @@ jobs:
           executable: ${{ steps.jactionlint.outputs.path }}
 
   # The shards are split by the number of shards alone, so another shard is one more entry in the
-  # matrix. The ruleset requires "Tests" and "E2E" below, not the shards.
+  # matrix. The ruleset requires "Tests" below, not the shards.
   test:
     name: Tests (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: changes
@@ -187,18 +187,6 @@ jobs:
             run: pnpm test --project '!web-browser' --shard="$SHARD"
       - name: Run browser tests
         run: pnpm test --project web-browser --shard="$SHARD"
-
-  test-result:
-    name: Tests
-    needs: [changes, test]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      # Passes when the shards passed, or were skipped because the app did not change.
-      - env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: test "$FAILED" = false
 
   e2e:
     name: E2E (${{ matrix.shard }}/${{ strategy.job-total }})
@@ -246,9 +234,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
-  e2e-result:
-    name: E2E
-    needs: [changes, e2e]
+  # The one check the ruleset requires for the tests and the E2E tests.
+  test-result:
+    name: Tests
+    needs: [changes, test, e2e]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
