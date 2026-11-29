@@ -1,4 +1,4 @@
-import { Box, Heading, Text, VStack, useBreakpointValue } from "@workspaces/ui";
+import { Box, Flex, Heading, Text, VStack, useBreakpointValue } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { useState } from "react";
@@ -8,7 +8,9 @@ import { OrderEditor } from "#/routes/(plan)/-order-editor/order-editor.tsx";
 import { PlanPage } from "#/routes/(plan)/-plan-page.tsx";
 import { AddForm } from "./add-form.tsx";
 import { BoardOrderList } from "./board-order-list.tsx";
+import { BoardSpu } from "./board-spu.tsx";
 import { ConclusionCard } from "./conclusion-card.tsx";
+import { PlanComparison } from "./plan-comparison.tsx";
 
 function Board({ planId }: { planId: string }) {
   const name = useAtomValue(selectAtom(planAtom(planId), planName));
@@ -38,15 +40,34 @@ function Board({ planId }: { planId: string }) {
             </Text>
           </Heading>
         </Box>
-        {/* On one column the conclusion comes first; on two it is the right column, kept in view. */}
-        <Box
-          gridColumn={{ base: "2", lg: "1" }}
+        {/*
+          On two columns the conclusion, the comparison and the SPU are the right column, kept in
+          view and scrolled on their own when taller than the screen. On one column the conclusion
+          comes first, then the orders, then the rest.
+        */}
+        <Flex
+          direction="column"
+          gap="md"
+          gridColumn="2"
           gridRow="2"
-          position={{ base: "sticky", lg: "static" }}
+          position="sticky"
           top="md"
+          maxH="calc(100dvh - {spaces.md} * 2)"
+          overflowY="auto"
+          overscrollBehavior="contain"
+          // Room for the cards' shadows and focus rings inside the scrolled column.
+          p="xs"
+          m="-1"
+          display={{ base: "flex", lg: "contents" }}
         >
-          <ConclusionCard planId={planId} />
-        </Box>
+          <Box gridRow={{ lg: "2" }}>
+            <ConclusionCard planId={planId} />
+          </Box>
+          <VStack gap="md" alignItems="stretch" gridColumn={{ lg: "1" }} gridRow={{ lg: "4" }}>
+            <PlanComparison planId={planId} />
+            <BoardSpu planId={planId} />
+          </VStack>
+        </Flex>
         <VStack gap="md" alignItems="stretch" gridColumn="1" gridRow={{ base: "2", lg: "3" }}>
           <AddForm planId={planId} />
           <BoardOrderList planId={planId} onEdit={setEditing} />
