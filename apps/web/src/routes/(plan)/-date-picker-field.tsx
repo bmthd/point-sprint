@@ -182,7 +182,7 @@ export function FieldDatePicker({
         },
         onKeyDown: (event) => {
           inputProps?.onKeyDown?.(event);
-          if (event.key !== "Enter" || isComposing(event)) return;
+          if (event.key !== "Enter" || isComposing(event.nativeEvent)) return;
           const typed = event.currentTarget.value;
           if (typed.trim() === "") return;
           // Enter does not hand a day this field cannot read to the picker's loose reading.

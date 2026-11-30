@@ -157,7 +157,7 @@ export function OrderAddRow({
   };
 
   const onAmountKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (isComposing(event)) return;
+    if (isComposing(event.nativeEvent)) return;
     if (event.key === "Tab" && !event.shiftKey) {
       openOnToggleFocus.current = true;
       setTimeout(() => {
@@ -317,7 +317,7 @@ function NameInput({
       aria-describedby={name.errors ? errorId : undefined}
       autoComplete="off"
       onKeyDown={(event: KeyboardEvent<HTMLInputElement>) => {
-        if (event.key !== "Enter" || isComposing(event)) return;
+        if (event.key !== "Enter" || isComposing(event.nativeEvent)) return;
         event.preventDefault();
         document.getElementById(`${id}-amount`)?.focus();
       }}

@@ -86,7 +86,7 @@ export function autofillUrlHandlers(
       autofill.onUrlCommit(event.currentTarget.value);
     },
     onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key !== "Enter" || isComposing(event)) return;
+      if (event.key !== "Enter" || isComposing(event.nativeEvent)) return;
       // An Enter that starts a lookup does only that: the form is sent by the next one.
       if (autofill.onUrlCommit(event.currentTarget.value)) {
         event.preventDefault();

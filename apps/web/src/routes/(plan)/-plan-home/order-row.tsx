@@ -254,7 +254,7 @@ function OrderEditor({
         if (event.target instanceof HTMLInputElement) void commit();
       }}
       onKeyDown={(event: KeyboardEvent<HTMLElement>) => {
-        if (event.key !== "Enter" || isComposing(event)) return;
+        if (event.key !== "Enter" || isComposing(event.nativeEvent)) return;
         if (!(event.target instanceof HTMLInputElement)) return;
         void commit();
       }}
