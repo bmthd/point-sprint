@@ -47,21 +47,6 @@ export const syncStartOptions = createServerFn({ method: "POST" })
     });
   });
 
-/** The options for another passkey of the account logged in, after the recovery code. */
-export const syncAddPasskeyOptions = createServerFn({ method: "POST" }).handler(
-  async (): Promise<SyncRegistrationOptions | SignedOut> => {
-    // Handler imports: see ../../../../../docs/server-imports.md.
-    const [{ syncDeps, sessionOf }, { registrationOptions }] = await Promise.all([
-      import("./sync.worker.ts"),
-      import("./sync-auth.ts"),
-    ]);
-    const deps = await syncDeps();
-    const accountId = await sessionOf(deps);
-    if (!accountId) return signedOut;
-    return (await registrationOptions(deps, { accountId })) ?? signedOut;
-  },
-);
-
 // Passkey payloads enter as unknown: their loose WebAuthn fields are preserved and
 // checked at runtime without requiring index signatures on the browser response types.
 // Disable only the input serialization type check; the schema still validates the payload.
@@ -124,7 +109,7 @@ export const syncLogin = createServerFn({ method: "POST", strict: { input: false
     return rest;
   });
 
-/** Logs in with the recovery code's verifier. */
+/** Logs in with the recovery code's verifier, with the options for a new passkey of the account. */
 export const syncRecoveryLogin = createServerFn({ method: "POST" })
   .validator(v.object({ verifier: v.string() }))
   .handler(async ({ data }) => {
@@ -136,7 +121,8 @@ export const syncRecoveryLogin = createServerFn({ method: "POST" })
     const login = await loginWithRecovery(await syncDeps(), data.verifier);
     if (!login) return undefined;
     setSessionCookie(login.sessionToken);
-    return { accountId: login.accountId, recoveryWrap: login.recoveryWrap };
+    const { sessionToken: _, ...rest } = login;
+    return rest;
   });
 
 /** Keeps the secret wrapped with a passkey's PRF output, unless the passkey has one. */

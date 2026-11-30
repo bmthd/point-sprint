@@ -64,10 +64,6 @@ export function createTestBackend({ turnstile = true }: { turnstile?: boolean } 
                 ? { ok: true }
                 : { ok: false, error: { reason: "rejected", errorCodes: [] } },
           }),
-        addPasskeyOptions: async () => {
-          const accountId = await account();
-          return (accountId && (await auth.registrationOptions(deps, { accountId }))) || signedOut;
-        },
         register: async (data) => {
           const session = await auth.register(deps, record(data));
           if (!session) return undefined;
@@ -86,7 +82,8 @@ export function createTestBackend({ turnstile = true }: { turnstile?: boolean } 
           const login = await auth.loginWithRecovery(deps, record(data).verifier);
           if (!login) return undefined;
           cookie = login.sessionToken;
-          return { accountId: login.accountId, recoveryWrap: login.recoveryWrap };
+          const { sessionToken: _, ...rest } = login;
+          return rest;
         },
         setPrfWrap: async (data) => {
           const accountId = await account();

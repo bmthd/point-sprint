@@ -96,7 +96,6 @@ export type SyncServer = {
   startOptions(data: {
     turnstileToken: string;
   }): Maybe<{ challengeId: string; options: CreationOptions }>;
-  addPasskeyOptions(): Promise<{ challengeId: string; options: CreationOptions } | SignedOut>;
   register(data: {
     challengeId: string;
     response: RegistrationResponseJSON;
@@ -109,7 +108,12 @@ export type SyncServer = {
     prfWrap: string | null;
     recoveryWrap: string;
   }>;
-  recoveryLogin(data: { verifier: string }): Maybe<{ accountId: string; recoveryWrap: string }>;
+  /** With the options for a new passkey: only the recovery code lets one be added. */
+  recoveryLogin(data: { verifier: string }): Maybe<{
+    accountId: string;
+    recoveryWrap: string;
+    addPasskey: { challengeId: string; options: CreationOptions };
+  }>;
   reissueRecovery(data: { accountId: string; verifier: string; wrap: string }): Promise<boolean>;
   setPrfWrap(data: { credentialId: string; prfWrap: string }): Promise<boolean>;
   stop(): Promise<{ ok: true } | SignedOut>;
@@ -329,11 +333,9 @@ export async function recoverWithCode(
   await unlock(repository, master, login.accountId, undefined);
 
   try {
-    const options = await server.addPasskeyOptions();
-    if (isSignedOut(options)) return { passkey: false };
-    const created = await passkey(passkeys.create(options.options));
+    const created = await passkey(passkeys.create(login.addPasskey.options));
     const session = await server.register({
-      challengeId: options.challengeId,
+      challengeId: login.addPasskey.challengeId,
       response: created.response,
     });
     if (!session) return { passkey: false };

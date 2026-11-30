@@ -142,13 +142,46 @@ describe("the recovery code", () => {
     const login = await loginWithRecovery(d, "verifier");
     expect(login).toMatchObject({ accountId: session.accountId, recoveryWrap: "recovery-wrap" });
 
-    const options = await registrationOptions(d, { accountId: session.accountId });
+    const { challengeId, options } = login!.addPasskey;
+    expect(options.excludeCredentials?.map(({ id }) => id)).toEqual(["credential-1"]);
     const added = await register(d, {
-      challengeId: options!.challengeId,
-      response: registration("credential-2", options!.options.challenge),
+      challengeId,
+      response: registration("credential-2", options.challenge),
     });
     expect(added?.accountId).toBe(session.accountId);
     expect((await logIn(d, "credential-2"))?.accountId).toBe(session.accountId);
+  });
+
+  test("its options add one passkey, once", async () => {
+    const d = deps();
+    await start(d);
+    const { challengeId, options } = (await loginWithRecovery(d, "verifier"))!.addPasskey;
+    const request = { challengeId, response: registration("credential-2", options.challenge) };
+    expect(await register(d, request)).toBeDefined();
+    expect(
+      await register(d, { ...request, response: registration("credential-3", options.challenge) }),
+    ).toBeUndefined();
+  });
+});
+
+describe("a passkey already kept", () => {
+  test("is not kept again, on its own account or another", async () => {
+    const d = deps();
+    const first = await start(d, "credential-1");
+    const { challengeId, options } = (await loginWithRecovery(d, "verifier"))!.addPasskey;
+    expect(
+      await register(d, { challengeId, response: registration("credential-1", options.challenge) }),
+    ).toBeUndefined();
+
+    const other = await registrationOptions(d, { turnstileToken: "t", verifyToken: passes });
+    expect(
+      await register(d, {
+        challengeId: other!.challengeId,
+        response: registration("credential-1", other!.options.challenge),
+        recovery: { verifier: "other", wrap: "other-wrap" },
+      }),
+    ).toBeUndefined();
+    expect((await logIn(d, "credential-1"))?.accountId).toBe(first.accountId);
   });
 });
 

@@ -8,7 +8,6 @@ const functions = () => import("#/server/sync/sync.functions.ts");
 export const syncServerAtom = atom<SyncServer>({
   reissueRecovery: async (data) => (await functions()).syncReissueRecovery({ data }),
   startOptions: async (data) => (await functions()).syncStartOptions({ data }),
-  addPasskeyOptions: async () => (await functions()).syncAddPasskeyOptions(),
   register: async (data) => (await functions()).syncRegister({ data }),
   loginOptions: async () => (await functions()).syncLoginOptions(),
   login: async (data) => (await functions()).syncLogin({ data }),
