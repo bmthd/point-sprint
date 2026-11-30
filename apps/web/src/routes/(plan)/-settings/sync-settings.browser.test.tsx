@@ -55,7 +55,6 @@ const creation = {
 
 const fakeServer = (overrides: Partial<SyncServer> = {}): SyncServer => ({
   startOptions: async () => ({ challengeId: "c", options: creation }),
-  addPasskeyOptions: async () => ({ challengeId: "c", options: creation }),
   register: async () => ({ accountId: "account", credentialId: "credential-1" }),
   loginOptions: async () => ({ challengeId: "c", options: { challenge: "challenge" } }),
   login: async () => ({
