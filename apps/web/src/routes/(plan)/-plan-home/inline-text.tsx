@@ -293,7 +293,7 @@ export function InlineText({
                 // An Enter or Esc that ends a conversion is the conversion's; Editable would take
                 // it as the end of the editing. Remove once Editable leaves keys of a conversion
                 // alone (yamada-ui/yamada-ui#8070).
-                if (isComposing(event)) {
+                if (isComposing(event.nativeEvent)) {
                   if (event.key === "Enter" || event.key === "Escape") event.preventDefault();
                   return;
                 }

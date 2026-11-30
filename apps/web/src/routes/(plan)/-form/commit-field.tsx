@@ -77,7 +77,7 @@ export function CommitField<T>({
           void commit();
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && !isComposing(event)) void commit();
+          if (event.key === "Enter" && !isComposing(event.nativeEvent)) void commit();
           if (event.key === "Escape") reset(form);
         }}
       />
