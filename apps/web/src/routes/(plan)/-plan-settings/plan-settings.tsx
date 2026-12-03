@@ -1,5 +1,5 @@
 import { selectAtom } from "jotai/utils";
-import { type CalculationResult } from "@workspaces/domain";
+import { type CalculationResult, type Plan } from "@workspaces/domain";
 import { useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import {
   Box,
@@ -17,17 +17,16 @@ import {
 import { useAtomValue, useSetAtom } from "jotai";
 import { useRef } from "react";
 import { settingsPanel } from "#/routes/(plan)/-plan-search.ts";
-import { planResultAtom } from "#/state/derived.ts";
+import { planAtom, planResultAtom } from "#/state/derived.ts";
 import { PlanPage } from "#/routes/(plan)/-plan-page.tsx";
 import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { RouterButton, RouterIconButton } from "#/ui/router-link.tsx";
 import { AccountPicker } from "./account-picker.tsx";
-import { PlanNameSettings } from "./plan-name-settings.tsx";
 import { CampaignToggles } from "./campaign-toggles.tsx";
-import { EventAttacher } from "./event-attacher.tsx";
+import { PlanEventCard, isEventBenefit } from "./event-attacher.tsx";
 import { PlanManagement } from "./plan-management.tsx";
 import { SettingsSaveFailureProvider, useSettingsSaveFailurePlanId } from "./settings-shared.ts";
-import { ShopAroundSettings } from "./shop-around-settings.tsx";
+import { ShopAroundSettings, shopAroundOf } from "./shop-around-settings.tsx";
 import { SpendTiersSettings } from "./spend-tiers-settings.tsx";
 import { spuPageFromPlanAtom } from "#/routes/(plan)/-spu-month/spu-from.ts";
 import { SpuSettingsCard } from "#/routes/(plan)/-spu-month/spu-month-rows.tsx";
@@ -62,6 +61,7 @@ function SettingsBody({
 }) {
   const hasResult = useAtomValue(selectAtom(planResultAtom(planId), resultExists));
   const failed = useSettingsSaveFailurePlanId() === planId;
+  const eventCard = useAtomValue(selectAtom(planAtom(planId), hasEventCard));
   if (!hasResult) return null;
   return (
     <VStack gap="5" alignItems="stretch">
@@ -70,7 +70,6 @@ function SettingsBody({
           変更を保存できませんでした。もう一度お試しください。
         </Text>
       ) : null}
-      <PlanNameSettings planId={planId} />
       <AccountPicker planId={planId} />
       <SpuSettingsCard
         planId={planId}
@@ -81,8 +80,7 @@ function SettingsBody({
       <CampaignToggles planId={planId} />
       <ShopAroundSettings planId={planId} />
       <SpendTiersSettings planId={planId} />
-      {/* Near the end, since it appears once the events load and would push the settings below it down. */}
-      <EventAttacher planId={planId} />
+      {eventCard ? null : <PlanEventCard planId={planId} />}
       <PlanManagement planId={planId} />
     </VStack>
   );
@@ -242,5 +240,17 @@ export function PlanSettings({ id }: { id: string | undefined }) {
     />
   );
 }
+
+/**
+ * Whether one of the plan's benefit cards is its event's, which holds the plan's name and event at
+ * its top: its shop-around or a spend-tiers that came with the event. Otherwise 「公式イベント」 does.
+ */
+const hasEventCard = (plan: Plan | undefined) =>
+  !!plan &&
+  plan.benefits.some(
+    (benefit) =>
+      isEventBenefit(plan, benefit) &&
+      (benefit.kind === "spend-tiers" || benefit === shopAroundOf(plan)),
+  );
 
 const resultExists = (result: CalculationResult | undefined) => result !== undefined;

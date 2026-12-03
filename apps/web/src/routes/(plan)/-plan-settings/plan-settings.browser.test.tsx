@@ -749,10 +749,13 @@ test("attaches a plan made without an event to an event, after saying what it re
   };
   const screen = await renderSettings(own, undefined, [], [event]);
 
+  // A plan without an event has its own card, which opens to its name and the event to attach it to.
   const section = screen.getByRole("region", { name: "公式イベント" });
+  await section.getByRole("button", { name: /イベントなし/ }).click();
+  await expect.element(section.getByRole("textbox", { name: "プランの名前" })).toBeVisible();
   const attach = section.getByRole("button", { name: "結びつける" });
   await expect.element(attach).toBeDisabled();
-  const picker = section.getByRole("combobox", { name: "公式イベントに結びつける" });
+  const picker = section.getByRole("combobox", { name: "イベント" });
   await picker.selectOptions("お買い物マラソン（10/4〜10/9）");
   await expect.element(picker).toHaveValue(event.id);
   await attach.click();
@@ -779,10 +782,8 @@ test("attaches a plan made without an event to an event, after saying what it re
     ...restFixed,
   ]);
   expect(stored.orders).toEqual([order(0), { ...outside, date: "2026-10-09" }]);
-  // Now a plan of the event, it is offered to be carried over, not attached.
-  await expect
-    .element(section.getByRole("combobox", { name: "公式イベントに結びつける" }))
-    .not.toBeInTheDocument();
+  // Now a plan of the event, it is changed in its event's card, not attached.
+  await expect.element(section).not.toBeInTheDocument();
   await expect.element(screen.getByRole("button", { name: /お買い物マラソン/ })).toBeVisible();
 });
 
@@ -886,9 +887,16 @@ test("a plan carried over keeps the name the user gave it", async () => {
   expect((await storedPlan()).name).toBe("冬の買い物");
 });
 
-test("renames the plan, and refuses an empty name", async () => {
-  const screen = await renderSettings(makePlan(structuredClone(marathon), []));
-  const field = screen.getByRole("textbox", { name: "プランの名前" });
+test("renames the plan in its event's card, and refuses an empty name", async () => {
+  const screen = await renderSettings(
+    { ...makePlan(structuredClone(marathon), []), officialEventId: octoberEvent.id },
+    undefined,
+    [],
+    [octoberEvent],
+  );
+  const section = screen.getByRole("region", { name: "買いまわりと上限" });
+  await section.getByRole("button", { name: /お買い物マラソン/ }).click();
+  const field = section.getByRole("textbox", { name: "プランの名前" });
   await expect.element(field).toHaveValue("10月 お買い物マラソン");
   await field.fill("冬の買い物");
   await userEvent.keyboard("{Enter}");

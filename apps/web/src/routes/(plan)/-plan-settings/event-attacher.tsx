@@ -6,15 +6,27 @@ import {
   type OfficialEvent,
   type Plan,
 } from "@workspaces/domain";
-import { Button, Card, Field, List, Modal, NativeSelect, Text } from "@workspaces/ui";
+import {
+  Button,
+  Card,
+  Field,
+  Flex,
+  List,
+  Modal,
+  NativeSelect,
+  Text,
+  useBoolean,
+} from "@workspaces/ui";
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
-import { type RefObject, useEffect, useState } from "react";
+import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { planAtom } from "#/state/derived.ts";
 import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
+import { ExpandChevronIcon } from "#/routes/(plan)/-expand-chevron-icon.tsx";
 import { useToday } from "#/routes/-use-today.ts";
 import { monthDay, tokyoToday } from "#/ui/dates.ts";
 import { isAddedCampaign } from "./campaign-toggles.tsx";
+import { PlanNameField } from "./plan-name-field.tsx";
 import { useSaveSettingsChange, whenText } from "./settings-shared.ts";
 
 const periodText = (event: OfficialEvent) => whenText({ type: "range", ...eventPlanPeriod(event) });
@@ -52,31 +64,107 @@ export function useEventChangeRequest(
 }
 
 /**
- * 「公式イベント」: attaches a plan made without an event to one of the master's events, after
- * saying what the event's period and benefits replace. Shown only on a plan without an event, and
- * once the events have loaded. A plan of an event changes it in its event's card (`EventCarryOver`).
+ * The fields at the top of the opened card of the plan's event: the plan's name, and the event it
+ * is carried over to.
  */
-export function EventAttacher({ planId }: { planId: string }) {
+export function EventPlanFields({ planId }: { planId: string }) {
+  return (
+    <>
+      <PlanNameField planId={planId} />
+      <EventCarryOver planId={planId} />
+    </>
+  );
+}
+
+/**
+ * 「公式イベント」 for a plan with no card of its event's benefits, which is mostly a plan made
+ * without an event: a summary that opens to the plan's name and its event. A plan without an event
+ * is attached to one of the master's events here, after saying what the event's period and
+ * benefits replace; a plan of an event is carried over as in its event's card.
+ */
+export function PlanEventCard({ planId }: { planId: string }) {
   const plan = useAtomValue(planAtom(planId));
   const events = useAtomValue(officialEventsAtom);
   const attach = useSetAtom(attachToEventAtom);
   const save = useSaveSettingsChange(planId);
   const today = useToday(now);
-  if (!plan || plan.officialEventId !== undefined || events.length === 0) return null;
+  const [open, { on, toggle }] = useBoolean();
+  const sectionRef = useRef<HTMLElement>(null);
+  const panelId = useId();
+  useEventChangeRequest(plan?.officialEventId !== undefined, on, sectionRef);
+  if (!plan) return null;
+  const attached = plan.officialEventId !== undefined;
+  const title = attached
+    ? (events.find((event) => event.id === plan.officialEventId)?.name ?? "公式イベント")
+    : "イベントなし";
   return (
-    <Card.Root as="section" aria-label="公式イベント">
-      <Card.Body alignItems="stretch" gap="3">
-        <EventPicker
-          plan={plan}
-          events={events}
-          label="公式イベントに結びつける"
-          note="イベントの前に作ったプランを、あとから公開されたイベントに結びつけます。期間と特典がイベントのものになります。"
-          action="結びつける"
-          title="公式イベントに結びつけますか？"
-          today={today}
-          onChoose={(event, today) => save(attach({ planId: plan.id, event, today }))}
-        />
-      </Card.Body>
+    <Card.Root
+      as="section"
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-label="公式イベント"
+      overflow="hidden"
+    >
+      {/* The summary takes two lines, so the row grows with it instead of the button's fixed height. */}
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={toggle}
+        w="full"
+        h="auto"
+        _expanded={{ roundedBottom: "0" }}
+        py="3"
+        gap="3"
+        textAlign="start"
+        whiteSpace="normal"
+        lineHeight="moderate"
+      >
+        <Flex as="span" flex="1" direction="column" gap="0.5" minW="0">
+          <Text as="span" fontSize="md" fontWeight="bold">
+            {title}
+          </Text>
+          <Text as="span" fontSize="xs" color="fg.muted" fontVariantNumeric="tabular-nums">
+            {whenText({ type: "range", ...plan.period })}
+          </Text>
+        </Flex>
+        <Text as="span" fontSize="sm" color="primary.fg">
+          変更
+        </Text>
+        <ExpandChevronIcon open={open} />
+      </Button>
+      {open ? (
+        <Flex
+          id={panelId}
+          borderTopWidth="1px"
+          borderColor="border"
+          px="4"
+          pt="3"
+          pb="4"
+          direction="column"
+          gap="2.5"
+        >
+          {attached ? (
+            <EventPlanFields planId={planId} />
+          ) : (
+            <>
+              <PlanNameField planId={planId} />
+              {events.length > 0 ? (
+                <EventPicker
+                  plan={plan}
+                  events={events}
+                  label="イベント"
+                  note="イベントの前に作ったプランを、あとから公開されたイベントに結びつけます。期間と特典がイベントのものになります。"
+                  action="結びつける"
+                  title="公式イベントに結びつけますか？"
+                  today={today}
+                  onChoose={(event, today) => save(attach({ planId: plan.id, event, today }))}
+                />
+              ) : null}
+            </>
+          )}
+        </Flex>
+      ) : null}
     </Card.Root>
   );
 }

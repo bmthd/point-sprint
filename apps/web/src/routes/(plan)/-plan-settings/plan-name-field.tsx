@@ -1,5 +1,4 @@
 import { type Plan, PlanNameSchema } from "@workspaces/domain";
-import { Card } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
@@ -7,8 +6,8 @@ import { planAtom } from "#/state/derived.ts";
 import { runSavePlanAtom } from "#/state/mutations.ts";
 import { useSaveSettingsChange } from "./settings-shared.ts";
 
-/** 「プランの名前」, first in the settings: saved as it is committed. */
-export function PlanNameSettings({ planId }: { planId: string }) {
+/** 「プランの名前」, at the top of the card where the plan's event is changed. Saved as it is committed. */
+export function PlanNameField({ planId }: { planId: string }) {
   const name = useAtomValue(selectAtom(planAtom(planId), planName));
   const savePlan = useSetAtom(runSavePlanAtom);
   const save = useSaveSettingsChange(planId);
@@ -25,17 +24,13 @@ export function PlanNameSettings({ planId }: { planId: string }) {
     return saving;
   };
   return (
-    <Card.Root as="section" aria-label="プランの名前">
-      <Card.Body alignItems="stretch">
-        <CommitField
-          key={name}
-          label="プランの名前"
-          initial={name}
-          schema={PlanNameSchema}
-          onCommit={rename}
-        />
-      </Card.Body>
-    </Card.Root>
+    <CommitField
+      key={name}
+      label="プランの名前"
+      initial={name}
+      schema={PlanNameSchema}
+      onCommit={rename}
+    />
   );
 }
 
