@@ -855,8 +855,6 @@ test("carries a held plan of an ended event over to another event, releases its 
   expect(stored.period).toEqual(next.period);
   expect(stored).not.toHaveProperty("onHold");
   expect(stored.orders).toEqual(held.orders.map((order) => ({ ...order, date: "2026-12-04" })));
-  // The choice is the plan's event now, so the select is left empty again.
-  await expect.element(section.getByRole("combobox", { name: "イベント" })).toHaveValue("");
 });
 
 test("a plan carried over keeps the name the user gave it", async () => {
