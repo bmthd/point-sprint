@@ -787,6 +787,18 @@ test("attaches a plan made without an event to an event, after saying what it re
   await expect.element(screen.getByRole("button", { name: /お買い物マラソン/ })).toBeVisible();
 });
 
+/** An event after October's, whose marathon has its own key and days, as each event's has. */
+const laterEvent = (id: string, name: string, period: OfficialEvent["period"]): OfficialEvent => ({
+  id,
+  name,
+  period,
+  benefits: structuredClone(marathon).map((benefit) => ({
+    ...benefit,
+    sharedKey: id,
+    conditions: { ...benefit.conditions, dateRule: { type: "range", ...period } },
+  })),
+});
+
 const octoberEvent: OfficialEvent = {
   id: "marathon-2026-10",
   name: "お買い物マラソン",
@@ -805,18 +817,14 @@ const onNovember27 = () => {
 
 test("carries a held plan of an ended event over to another event, releases its hold, and moves the orders outside it to its first day", async () => {
   onNovember27();
-  const ended: OfficialEvent = {
-    ...octoberEvent,
-    id: "marathon-2026-11-04",
-    name: "11月のマラソン",
-    period: { start: "2026-11-04", end: "2026-11-11" },
-  };
-  const next: OfficialEvent = {
-    ...octoberEvent,
-    id: "marathon-2026-12-04",
-    name: "12月のマラソン",
-    period: { start: "2026-12-04", end: "2026-12-11" },
-  };
+  const ended = laterEvent("marathon-2026-11-04", "11月のマラソン", {
+    start: "2026-11-04",
+    end: "2026-11-11",
+  });
+  const next = laterEvent("marathon-2026-12-04", "12月のマラソン", {
+    start: "2026-12-04",
+    end: "2026-12-11",
+  });
   const held: Plan = {
     ...makePlan(structuredClone(marathon), [order(0)]),
     officialEventId: octoberEvent.id,
@@ -855,16 +863,19 @@ test("carries a held plan of an ended event over to another event, releases its 
   expect(stored.period).toEqual(next.period);
   expect(stored).not.toHaveProperty("onHold");
   expect(stored.orders).toEqual(held.orders.map((order) => ({ ...order, date: "2026-12-04" })));
+  // The card stays open on the new event's period and cap, with the choice empty again.
+  await expect
+    .element(section.getByRole("button", { name: /^12月のマラソン/ }))
+    .toMatchTextContent(/12\/4〜12\/11・最大 \+9倍・上限 7,000P/);
+  await expect.element(section.getByRole("combobox", { name: "イベント" })).toHaveValue("");
 });
 
 test("a plan carried over keeps the name the user gave it", async () => {
   onNovember27();
-  const next: OfficialEvent = {
-    ...octoberEvent,
-    id: "marathon-2026-12-04",
-    name: "12月のマラソン",
-    period: { start: "2026-12-04", end: "2026-12-11" },
-  };
+  const next = laterEvent("marathon-2026-12-04", "12月のマラソン", {
+    start: "2026-12-04",
+    end: "2026-12-11",
+  });
   const screen = await renderSettings(
     {
       ...makePlan(structuredClone(marathon), []),
