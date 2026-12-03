@@ -145,7 +145,7 @@ export {
   instantiateCampaign,
   templateOfCampaign,
 } from "./master/instantiate.ts";
-export { createPlan } from "./master/create-plan.ts";
+export { createPlan, eventPlanName, ownPlanName } from "./master/create-plan.ts";
 export { isRakumaBenefit } from "./master/rakuma.ts";
 export {
   addOrder,
@@ -158,7 +158,12 @@ export {
 } from "./plan-ops/order-ops.ts";
 export { togglePlanHold } from "./plan-ops/plan-hold.ts";
 export { orderPositions } from "./plan-ops/order-positions.ts";
-export { attachToEvent, carryOverToEvent, movedOrderDate } from "./plan-ops/attach-event.ts";
+export {
+  attachToEvent,
+  attachedPlanName,
+  carryOverToEvent,
+  movedOrderDate,
+} from "./plan-ops/attach-event.ts";
 export {
   addBenefit,
   removeBenefit,
@@ -222,6 +227,7 @@ export {
   ItemUrlSchema,
   ShopNameSchema,
   AccountNameSchema,
+  PlanNameSchema,
 } from "./form/field-schemas.ts";
 export {
   type NumberUnit,

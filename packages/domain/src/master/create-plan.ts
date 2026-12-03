@@ -1,5 +1,5 @@
 import { comesWithPlan } from "#/model/campaign-template.ts";
-import type { Id } from "#/model/common.ts";
+import type { Id, IsoDate } from "#/model/common.ts";
 import type { OfficialEvent } from "#/model/official-event.ts";
 import type { Plan } from "#/model/plan.ts";
 import { eventPlanPeriod } from "#/plan-ops/presale.ts";
@@ -13,6 +13,18 @@ const tokyoDate = new Intl.DateTimeFormat("en-CA", {
   month: "2-digit",
   day: "2-digit",
 });
+
+/** The name a plan for `event` gets, as 「10月 お買い物マラソン」. */
+export function eventPlanName(event: Pick<OfficialEvent, "name" | "period">): string {
+  return `${monthOfDate(event.period.start)}月 ${event.name}`;
+}
+
+/** The name a plan made without an event on `today` gets, as 「10月の買い物」. */
+export function ownPlanName(today: IsoDate): string {
+  return `${monthOfDate(today)}月の買い物`;
+}
+
+const monthOfDate = (date: IsoDate) => Number(date.slice(5, 7));
 
 export function createPlan(input: {
   id: string;

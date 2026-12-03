@@ -749,13 +749,14 @@ test("attaches a plan made without an event to an event, after saying what it re
   };
   const screen = await renderSettings(own, undefined, [], [event]);
 
+  // A plan without an event has its own card, which opens to its name and the event to attach it to.
   const section = screen.getByRole("region", { name: "公式イベント" });
-  const attach = section.getByRole("button", { name: "結びつける" });
-  await expect.element(attach).toBeDisabled();
-  const picker = section.getByRole("combobox", { name: "公式イベントに結びつける" });
+  await section.getByRole("button", { name: /イベントなし/ }).click();
+  await expect.element(section.getByRole("textbox", { name: "プランの名前" })).toBeVisible();
+  // Choosing an event asks at once.
+  const picker = section.getByRole("combobox", { name: "イベント" });
   await picker.selectOptions("お買い物マラソン（10/4〜10/9）");
   await expect.element(picker).toHaveValue(event.id);
-  await attach.click();
 
   const dialog = screen.getByRole("dialog", { name: "公式イベントに結びつけますか？" });
   await expect
@@ -765,9 +766,11 @@ test("attaches a plan made without an event to an event, after saying what it re
     .element(dialog.getByText("期間の外になる注文が 1 件あります。10/9 の注文に移します。"))
     .toBeVisible();
   await dialog.getByRole("button", { name: "キャンセル" }).click();
+  // A cancelled choice is undone, so the select does not claim an event the plan does not have.
+  await expect.element(picker).toHaveValue("");
   expect((await storedPlan()).officialEventId).toBeUndefined();
 
-  await attach.click();
+  await picker.selectOptions("お買い物マラソン（10/4〜10/9）");
   await screen.getByRole("dialog").getByRole("button", { name: "結びつける" }).click();
   await expect.poll(async () => (await storedPlan()).officialEventId).toBe(event.id);
   const stored = await storedPlan();
@@ -779,11 +782,21 @@ test("attaches a plan made without an event to an event, after saying what it re
     ...restFixed,
   ]);
   expect(stored.orders).toEqual([order(0), { ...outside, date: "2026-10-09" }]);
-  // Now a plan of the event, it is offered to be carried over, not attached.
-  await expect
-    .element(section.getByRole("combobox", { name: "公式イベントに結びつける" }))
-    .not.toBeInTheDocument();
+  // Now a plan of the event, it is changed in its event's card, not attached.
+  await expect.element(section).not.toBeInTheDocument();
   await expect.element(screen.getByRole("button", { name: /お買い物マラソン/ })).toBeVisible();
+});
+
+/** An event after October's, whose marathon has its own key and days, as each event's has. */
+const laterEvent = (id: string, name: string, period: OfficialEvent["period"]): OfficialEvent => ({
+  id,
+  name,
+  period,
+  benefits: structuredClone(marathon).map((benefit) => ({
+    ...benefit,
+    sharedKey: id,
+    conditions: { ...benefit.conditions, dateRule: { type: "range", ...period } },
+  })),
 });
 
 const octoberEvent: OfficialEvent = {
@@ -802,20 +815,16 @@ const onNovember27 = () => {
   });
 };
 
-test("carries a held plan of an ended event over to an event that has not ended, releases its hold, and moves the orders outside it to its first day", async () => {
+test("carries a held plan of an ended event over to another event, releases its hold, and moves the orders outside it to its first day", async () => {
   onNovember27();
-  const ended: OfficialEvent = {
-    ...octoberEvent,
-    id: "marathon-2026-11-04",
-    name: "11月のマラソン",
-    period: { start: "2026-11-04", end: "2026-11-11" },
-  };
-  const next: OfficialEvent = {
-    ...octoberEvent,
-    id: "marathon-2026-12-04",
-    name: "12月のマラソン",
-    period: { start: "2026-12-04", end: "2026-12-11" },
-  };
+  const ended = laterEvent("marathon-2026-11-04", "11月のマラソン", {
+    start: "2026-11-04",
+    end: "2026-11-11",
+  });
+  const next = laterEvent("marathon-2026-12-04", "12月のマラソン", {
+    start: "2026-12-04",
+    end: "2026-12-11",
+  });
   const held: Plan = {
     ...makePlan(structuredClone(marathon), [order(0)]),
     officialEventId: octoberEvent.id,
@@ -830,12 +839,13 @@ test("carries a held plan of an ended event over to an event that has not ended,
   const section = screen.getByRole("region", { name: "買いまわりと上限" });
   await section.getByRole("button", { name: /お買い物マラソン/ }).click();
   const picker = section.getByRole("combobox", { name: "イベント" });
-  // Neither the plan's own event nor one that has ended is offered.
+  // Every event but the plan's own is offered, the ended ones too.
   await expect
     .element(picker)
-    .toMatchTextContent("別のイベントを選ぶ12月のマラソン（12/4〜12/11）");
+    .toMatchTextContent(
+      "別のイベントを選ぶ11月のマラソン（11/4〜11/11）12月のマラソン（12/4〜12/11）",
+    );
   await picker.selectOptions("12月のマラソン（12/4〜12/11）");
-  await section.getByRole("button", { name: "引き継ぐ" }).click();
 
   const dialog = screen.getByRole("dialog", { name: "別のイベントに引き継ぎますか？" });
   await expect
@@ -844,12 +854,69 @@ test("carries a held plan of an ended event over to an event that has not ended,
   await expect
     .element(dialog.getByText("期間の外になる注文が 1 件あります。12/4 の注文に移します。"))
     .toBeVisible();
+  // The plan still has the name of its event, so it takes the new one's.
+  await expect.element(dialog.getByText("名前を「12月 12月のマラソン」にします。")).toBeVisible();
   await dialog.getByRole("button", { name: "引き継ぐ" }).click();
   await expect.poll(async () => (await storedPlan()).officialEventId).toBe(next.id);
   const stored = await storedPlan();
+  expect(stored.name).toBe("12月 12月のマラソン");
   expect(stored.period).toEqual(next.period);
   expect(stored).not.toHaveProperty("onHold");
   expect(stored.orders).toEqual(held.orders.map((order) => ({ ...order, date: "2026-12-04" })));
+  // The card stays open on the new event's period and cap, with the choice empty again.
+  await expect
+    .element(section.getByRole("button", { name: /^12月のマラソン/ }))
+    .toMatchTextContent(/12\/4〜12\/11・最大 \+9倍・上限 7,000P/);
+  await expect.element(section.getByRole("combobox", { name: "イベント" })).toHaveValue("");
+});
+
+test("a plan carried over keeps the name the user gave it", async () => {
+  onNovember27();
+  const next = laterEvent("marathon-2026-12-04", "12月のマラソン", {
+    start: "2026-12-04",
+    end: "2026-12-11",
+  });
+  const screen = await renderSettings(
+    {
+      ...makePlan(structuredClone(marathon), []),
+      name: "冬の買い物",
+      officialEventId: octoberEvent.id,
+    },
+    undefined,
+    [],
+    [octoberEvent, next],
+  );
+  const section = screen.getByRole("region", { name: "買いまわりと上限" });
+  await section.getByRole("button", { name: /お買い物マラソン/ }).click();
+  await section
+    .getByRole("combobox", { name: "イベント" })
+    .selectOptions("12月のマラソン（12/4〜12/11）");
+  const dialog = screen.getByRole("dialog", { name: "別のイベントに引き継ぎますか？" });
+  await expect.element(dialog.getByText(/^名前を/)).not.toBeInTheDocument();
+  await dialog.getByRole("button", { name: "引き継ぐ" }).click();
+  await expect.poll(async () => (await storedPlan()).officialEventId).toBe(next.id);
+  expect((await storedPlan()).name).toBe("冬の買い物");
+});
+
+test("renames the plan in its event's card, and refuses an empty name", async () => {
+  const screen = await renderSettings(
+    { ...makePlan(structuredClone(marathon), []), officialEventId: octoberEvent.id },
+    undefined,
+    [],
+    [octoberEvent],
+  );
+  const section = screen.getByRole("region", { name: "買いまわりと上限" });
+  await section.getByRole("button", { name: /お買い物マラソン/ }).click();
+  const field = section.getByRole("textbox", { name: "プランの名前" });
+  await expect.element(field).toHaveValue("10月 お買い物マラソン");
+  await field.fill("冬の買い物");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(async () => (await storedPlan()).name).toBe("冬の買い物");
+
+  await field.fill("");
+  await userEvent.tab();
+  await expect.element(screen.getByText("プランの名前を入れてください")).toBeVisible();
+  expect((await storedPlan()).name).toBe("冬の買い物");
 });
 
 test("a plan of an event with no event to carry it over to says that one can be chosen once published", async () => {
@@ -865,7 +932,7 @@ test("a plan of an event with no event to carry it over to says that one can be 
   await expect
     .element(
       section.getByText(
-        "引き継げるイベントはまだありません。次のイベントが公開されたら、ここで選べます。",
+        "ほかのイベントはまだありません。次のイベントが公開されたら、ここで選べます。",
       ),
     )
     .toBeVisible();

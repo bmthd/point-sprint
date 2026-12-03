@@ -1,7 +1,7 @@
 import * as v from "valibot";
 import { expect, test } from "vite-plus/test";
 import { calculate } from "#/calculate/calculate.ts";
-import { createPlan } from "#/master/create-plan.ts";
+import { createPlan, eventPlanName, ownPlanName } from "#/master/create-plan.ts";
 import { isRakumaBenefit } from "#/master/rakuma.ts";
 import type { Benefit } from "#/model/benefit.ts";
 import type { OfficialEvent } from "#/model/official-event.ts";
@@ -190,7 +190,7 @@ test("the plan and the event are not changed", () => {
 
 test("carrying a held plan over attaches it to the event and releases it", () => {
   const own = { ...ownPlan(), onHold: true };
-  const carried = carryOverToEvent(own, event, idSequence("d"), TODAY);
+  const carried = carryOverToEvent(own, event, idSequence("d"), TODAY, undefined);
   expect(carried).toEqual(
     attachToEvent({ ...own, onHold: undefined }, event, idSequence("d"), TODAY),
   );
@@ -215,3 +215,31 @@ test.each([
     expect(own.orders).toEqual([INSIDE, OUTSIDE]);
   },
 );
+
+const previous: OfficialEvent = {
+  id: "marathon-2026-09-19",
+  name: "お買い物マラソン第三弾",
+  period: { start: "2026-09-19", end: "2026-09-24" },
+  benefits: [],
+};
+
+test.each([
+  ["a plan made without an event takes the event's name", ownPlanName(TODAY), undefined],
+  ["a plan made from its event before takes the new one's", eventPlanName(previous), previous],
+])("%s", (_, name, before) => {
+  const named = { ...ownPlan(), name };
+  expect(attachToEvent(named, event, idSequence("d"), TODAY, before).name).toBe(
+    "10月 お買い物マラソン第一弾",
+  );
+  expect(carryOverToEvent(named, event, idSequence("d"), TODAY, before).name).toBe(
+    "10月 お買い物マラソン第一弾",
+  );
+});
+
+test.each([
+  ["a name the user gave stays", "自分の計画", previous],
+  ["a name made from an event no longer known stays", eventPlanName(previous), undefined],
+])("%s", (_, name, before) => {
+  const named = { ...ownPlan(), name };
+  expect(carryOverToEvent(named, event, idSequence("d"), TODAY, before).name).toBe(name);
+});

@@ -1,5 +1,4 @@
-import { type OfficialEvent, type Plan, startEventChoice } from "@workspaces/domain";
-import { monthOf } from "#/ui/dates.ts";
+import { type OfficialEvent, type Plan, eventPlanName, startEventChoice } from "@workspaces/domain";
 
 /**
  * Where the hero's start button goes: a new plan for `event`, which may have `ended`; the plan
@@ -9,11 +8,6 @@ export type StartTarget =
   | { kind: "create"; event: OfficialEvent; ended: boolean }
   | { kind: "resume"; plan: Plan }
   | { kind: "choose"; events: OfficialEvent[] };
-
-/** The name a plan for `event` gets, as 「10月 お買い物マラソン」. */
-export function eventPlanName(event: OfficialEvent): string {
-  return `${monthOf(event.period.start)}月 ${event.name}`;
-}
 
 /**
  * Translate the event selection into the hero button's action. Missing data leads to the events

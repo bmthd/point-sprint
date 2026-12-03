@@ -1,18 +1,25 @@
 import { ClientOnly, useHydrated, useNavigate } from "@tanstack/react-router";
-import { type OfficialEvent, type Plan, createPlan, newId } from "@workspaces/domain";
+import {
+  type OfficialEvent,
+  type Plan,
+  createPlan,
+  eventPlanName,
+  newId,
+  ownPlanName,
+} from "@workspaces/domain";
 import { Box, Button, Flex, Modal, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useRef, useState, useTransition } from "react";
 import { replacePlan, runSavePlanAtom } from "#/state/mutations.ts";
 import { plansAtom, plansQueryAtom } from "#/state/query-atoms.ts";
 import { ShareSection } from "#/routes/-sidebar/share-section.tsx";
-import { monthOf, tokyoToday } from "#/ui/dates.ts";
+import { tokyoToday } from "#/ui/dates.ts";
 import { officialEventsQueryAtom } from "#/routes/-official-events.ts";
 import { useToday } from "#/routes/-use-today.ts";
 import { EventSection } from "./event-section.tsx";
 import { Hero, SampleCard } from "./hero.tsx";
 import { PlanSection } from "./plan-section.tsx";
-import { type StartTarget, eventPlanName, startLabel, startTarget } from "./start-target.ts";
+import { type StartTarget, startLabel, startTarget } from "./start-target.ts";
 
 /** How long the events the hero's button leads to stay outlined. */
 const HIGHLIGHT_MS = 2400;
@@ -94,7 +101,7 @@ export function TopPage({
   };
 
   const nameOf = (event: OfficialEvent | undefined, date: Date) =>
-    event ? eventPlanName(event) : `${monthOf(tokyoToday(date))}月の買い物`;
+    event ? eventPlanName(event) : ownPlanName(tokyoToday(date));
 
   const request = (event: OfficialEvent | undefined, origin: Origin) => {
     const name = nameOf(event, now());
