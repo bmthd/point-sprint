@@ -803,7 +803,7 @@ const onNovember27 = () => {
   });
 };
 
-test("carries a held plan of an ended event over to an event that has not ended, releases its hold, and moves the orders outside it to its first day", async () => {
+test("carries a held plan of an ended event over to another event, releases its hold, and moves the orders outside it to its first day", async () => {
   onNovember27();
   const ended: OfficialEvent = {
     ...octoberEvent,
@@ -831,10 +831,12 @@ test("carries a held plan of an ended event over to an event that has not ended,
   const section = screen.getByRole("region", { name: "買いまわりと上限" });
   await section.getByRole("button", { name: /お買い物マラソン/ }).click();
   const picker = section.getByRole("combobox", { name: "イベント" });
-  // Neither the plan's own event nor one that has ended is offered.
+  // Every event but the plan's own is offered, the ended ones too.
   await expect
     .element(picker)
-    .toMatchTextContent("別のイベントを選ぶ12月のマラソン（12/4〜12/11）");
+    .toMatchTextContent(
+      "別のイベントを選ぶ11月のマラソン（11/4〜11/11）12月のマラソン（12/4〜12/11）",
+    );
   await picker.selectOptions("12月のマラソン（12/4〜12/11）");
   await section.getByRole("button", { name: "引き継ぐ" }).click();
 
@@ -921,7 +923,7 @@ test("a plan of an event with no event to carry it over to says that one can be 
   await expect
     .element(
       section.getByText(
-        "引き継げるイベントはまだありません。次のイベントが公開されたら、ここで選べます。",
+        "ほかのイベントはまだありません。次のイベントが公開されたら、ここで選べます。",
       ),
     )
     .toBeVisible();

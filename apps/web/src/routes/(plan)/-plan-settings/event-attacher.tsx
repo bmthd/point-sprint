@@ -170,8 +170,8 @@ export function PlanEventCard({ planId }: { planId: string }) {
 }
 
 /**
- * 「イベント」 at the top of the opened card of the plan's event: carries the plan over to another
- * event that has not ended, which also releases its hold. Says so when there is none yet.
+ * 「イベント」 at the top of the opened card of the plan's event: carries the plan over to any other
+ * event, before or after its own, which also releases its hold. Says so when there is none yet.
  */
 export function EventCarryOver({ planId }: { planId: string }) {
   const plan = useAtomValue(planAtom(planId));
@@ -181,16 +181,12 @@ export function EventCarryOver({ planId }: { planId: string }) {
   const today = useToday(now);
   if (!plan || events.length === 0) return null;
   const previous = events.find((candidate) => candidate.id === plan.officialEventId);
-  const candidates = events.filter(
-    (candidate) =>
-      candidate.id !== plan.officialEventId &&
-      (today === undefined || candidate.period.end >= today),
-  );
+  const candidates = events.filter((candidate) => candidate.id !== plan.officialEventId);
   if (candidates.length === 0) {
     return (
       <Field.Root label="イベント">
         <Text fontSize="sm" color="fg.muted">
-          引き継げるイベントはまだありません。次のイベントが公開されたら、ここで選べます。
+          ほかのイベントはまだありません。次のイベントが公開されたら、ここで選べます。
         </Text>
       </Field.Root>
     );
