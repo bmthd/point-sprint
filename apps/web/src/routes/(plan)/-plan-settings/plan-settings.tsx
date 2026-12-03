@@ -22,6 +22,7 @@ import { PlanPage } from "#/routes/(plan)/-plan-page.tsx";
 import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { RouterButton, RouterIconButton } from "#/ui/router-link.tsx";
 import { AccountPicker } from "./account-picker.tsx";
+import { PlanNameSettings } from "./plan-name-settings.tsx";
 import { CampaignToggles } from "./campaign-toggles.tsx";
 import { EventAttacher } from "./event-attacher.tsx";
 import { PlanManagement } from "./plan-management.tsx";
@@ -69,6 +70,7 @@ function SettingsBody({
           変更を保存できませんでした。もう一度お試しください。
         </Text>
       ) : null}
+      <PlanNameSettings planId={planId} />
       <AccountPicker planId={planId} />
       <SpuSettingsCard
         planId={planId}

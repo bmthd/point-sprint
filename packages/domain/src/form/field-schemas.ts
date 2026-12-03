@@ -148,3 +148,4 @@ export const ItemUrlSchema = OptionalUrlSchema("商品のURL");
 export const ShopNameSchema = RequiredTextSchema("ショップの名前", 100);
 
 export const AccountNameSchema = RequiredTextSchema("アカウントの名前", 30);
+export const PlanNameSchema = RequiredTextSchema("プランの名前", 50);

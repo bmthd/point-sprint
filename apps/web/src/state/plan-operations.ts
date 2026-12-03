@@ -192,12 +192,20 @@ export const attachToEventAtom = planOperationAtom(
   },
 );
 /**
- * Carries the plan over to another event: attaches it as `attachToEventAtom` does, and releases
- * its hold.
+ * Carries the plan over to another event from `previous`, its event before: attaches it as
+ * `attachToEventAtom` does, and releases its hold.
  */
 export const carryOverToEventAtom = planOperationAtom(
-  ({ event, today }: { event: OfficialEvent; today: string }) => {
+  ({
+    event,
+    previous,
+    today,
+  }: {
+    event: OfficialEvent;
+    previous: OfficialEvent | undefined;
+    today: string;
+  }) => {
     const newIds = repeatableIds();
-    return (plan) => carryOverToEvent(plan, event, newIds(), today);
+    return (plan) => carryOverToEvent(plan, event, newIds(), today, previous);
   },
 );

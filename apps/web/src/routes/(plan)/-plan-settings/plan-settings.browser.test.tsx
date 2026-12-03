@@ -844,12 +844,60 @@ test("carries a held plan of an ended event over to an event that has not ended,
   await expect
     .element(dialog.getByText("期間の外になる注文が 1 件あります。12/4 の注文に移します。"))
     .toBeVisible();
+  // The plan still has the name of its event, so it takes the new one's.
+  await expect.element(dialog.getByText("名前を「12月 12月のマラソン」にします。")).toBeVisible();
   await dialog.getByRole("button", { name: "引き継ぐ" }).click();
   await expect.poll(async () => (await storedPlan()).officialEventId).toBe(next.id);
   const stored = await storedPlan();
+  expect(stored.name).toBe("12月 12月のマラソン");
   expect(stored.period).toEqual(next.period);
   expect(stored).not.toHaveProperty("onHold");
   expect(stored.orders).toEqual(held.orders.map((order) => ({ ...order, date: "2026-12-04" })));
+});
+
+test("a plan carried over keeps the name the user gave it", async () => {
+  onNovember27();
+  const next: OfficialEvent = {
+    ...octoberEvent,
+    id: "marathon-2026-12-04",
+    name: "12月のマラソン",
+    period: { start: "2026-12-04", end: "2026-12-11" },
+  };
+  const screen = await renderSettings(
+    {
+      ...makePlan(structuredClone(marathon), []),
+      name: "冬の買い物",
+      officialEventId: octoberEvent.id,
+    },
+    undefined,
+    [],
+    [octoberEvent, next],
+  );
+  const section = screen.getByRole("region", { name: "買いまわりと上限" });
+  await section.getByRole("button", { name: /お買い物マラソン/ }).click();
+  await section
+    .getByRole("combobox", { name: "イベント" })
+    .selectOptions("12月のマラソン（12/4〜12/11）");
+  await section.getByRole("button", { name: "引き継ぐ" }).click();
+  const dialog = screen.getByRole("dialog", { name: "別のイベントに引き継ぎますか？" });
+  await expect.element(dialog.getByText(/^名前を/)).not.toBeInTheDocument();
+  await dialog.getByRole("button", { name: "引き継ぐ" }).click();
+  await expect.poll(async () => (await storedPlan()).officialEventId).toBe(next.id);
+  expect((await storedPlan()).name).toBe("冬の買い物");
+});
+
+test("renames the plan, and refuses an empty name", async () => {
+  const screen = await renderSettings(makePlan(structuredClone(marathon), []));
+  const field = screen.getByRole("textbox", { name: "プランの名前" });
+  await expect.element(field).toHaveValue("10月 お買い物マラソン");
+  await field.fill("冬の買い物");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(async () => (await storedPlan()).name).toBe("冬の買い物");
+
+  await field.fill("");
+  await userEvent.tab();
+  await expect.element(screen.getByText("プランの名前を入れてください")).toBeVisible();
+  expect((await storedPlan()).name).toBe("冬の買い物");
 });
 
 test("a plan of an event with no event to carry it over to says that one can be chosen once published", async () => {

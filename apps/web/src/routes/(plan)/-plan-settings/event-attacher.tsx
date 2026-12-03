@@ -1,4 +1,5 @@
 import {
+  attachedPlanName,
   type Benefit,
   eventPlanPeriod,
   movedOrderDate,
@@ -91,6 +92,7 @@ export function EventCarryOver({ planId }: { planId: string }) {
   const save = useSaveSettingsChange(planId);
   const today = useToday(now);
   if (!plan || events.length === 0) return null;
+  const previous = events.find((candidate) => candidate.id === plan.officialEventId);
   const candidates = events.filter(
     (candidate) =>
       candidate.id !== plan.officialEventId &&
@@ -115,8 +117,9 @@ export function EventCarryOver({ planId }: { planId: string }) {
       action="引き継ぐ"
       title="別のイベントに引き継ぎますか？"
       releasesHold={plan.onHold === true}
+      previous={previous}
       today={today}
-      onChoose={(event, today) => save(carryOver({ planId: plan.id, event, today }))}
+      onChoose={(event, today) => save(carryOver({ planId: plan.id, event, previous, today }))}
     />
   );
 }
@@ -135,6 +138,7 @@ function EventPicker({
   action,
   title,
   releasesHold = false,
+  previous,
   today,
   onChoose,
 }: {
@@ -146,12 +150,15 @@ function EventPicker({
   action: string;
   title: string;
   releasesHold?: boolean;
+  /** The plan's event before, whose name the plan may have; none on a plan without an event. */
+  previous?: OfficialEvent;
   today: string | undefined;
   onChoose: (event: OfficialEvent, today: string) => void;
 }) {
   const [eventId, setEventId] = useState("");
   const event = events.find((candidate) => candidate.id === eventId);
   const period = event ? eventPlanPeriod(event) : undefined;
+  const name = event ? attachedPlanName(plan, event, previous) : plan.name;
   const movedTo = period && movedOrderDate(period, today ?? tokyoToday(now()));
   const outside = period
     ? plan.orders.filter((order) => order.date < period.start || order.date > period.end).length
@@ -182,6 +189,7 @@ function EventPicker({
             <List.Item>
               期間を「{event?.name}」の {event ? periodText(event) : ""} にします。
             </List.Item>
+            {name !== plan.name ? <List.Item>名前を「{name}」にします。</List.Item> : null}
             <List.Item>
               特典をイベントのものに置き換えます。手で直した期間と上限、追加したキャンペーンは消えます。
             </List.Item>
