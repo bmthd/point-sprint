@@ -753,12 +753,10 @@ test("attaches a plan made without an event to an event, after saying what it re
   const section = screen.getByRole("region", { name: "公式イベント" });
   await section.getByRole("button", { name: /イベントなし/ }).click();
   await expect.element(section.getByRole("textbox", { name: "プランの名前" })).toBeVisible();
-  const attach = section.getByRole("button", { name: "結びつける" });
-  await expect.element(attach).toBeDisabled();
+  // Choosing an event asks at once.
   const picker = section.getByRole("combobox", { name: "イベント" });
   await picker.selectOptions("お買い物マラソン（10/4〜10/9）");
   await expect.element(picker).toHaveValue(event.id);
-  await attach.click();
 
   const dialog = screen.getByRole("dialog", { name: "公式イベントに結びつけますか？" });
   await expect
@@ -768,9 +766,11 @@ test("attaches a plan made without an event to an event, after saying what it re
     .element(dialog.getByText("期間の外になる注文が 1 件あります。10/9 の注文に移します。"))
     .toBeVisible();
   await dialog.getByRole("button", { name: "キャンセル" }).click();
+  // A cancelled choice is undone, so the select does not claim an event the plan does not have.
+  await expect.element(picker).toHaveValue("");
   expect((await storedPlan()).officialEventId).toBeUndefined();
 
-  await attach.click();
+  await picker.selectOptions("お買い物マラソン（10/4〜10/9）");
   await screen.getByRole("dialog").getByRole("button", { name: "結びつける" }).click();
   await expect.poll(async () => (await storedPlan()).officialEventId).toBe(event.id);
   const stored = await storedPlan();
@@ -838,7 +838,6 @@ test("carries a held plan of an ended event over to another event, releases its 
       "別のイベントを選ぶ11月のマラソン（11/4〜11/11）12月のマラソン（12/4〜12/11）",
     );
   await picker.selectOptions("12月のマラソン（12/4〜12/11）");
-  await section.getByRole("button", { name: "引き継ぐ" }).click();
 
   const dialog = screen.getByRole("dialog", { name: "別のイベントに引き継ぎますか？" });
   await expect
@@ -856,6 +855,8 @@ test("carries a held plan of an ended event over to another event, releases its 
   expect(stored.period).toEqual(next.period);
   expect(stored).not.toHaveProperty("onHold");
   expect(stored.orders).toEqual(held.orders.map((order) => ({ ...order, date: "2026-12-04" })));
+  // The choice is the plan's event now, so the select is left empty again.
+  await expect.element(section.getByRole("combobox", { name: "イベント" })).toHaveValue("");
 });
 
 test("a plan carried over keeps the name the user gave it", async () => {
@@ -881,7 +882,6 @@ test("a plan carried over keeps the name the user gave it", async () => {
   await section
     .getByRole("combobox", { name: "イベント" })
     .selectOptions("12月のマラソン（12/4〜12/11）");
-  await section.getByRole("button", { name: "引き継ぐ" }).click();
   const dialog = screen.getByRole("dialog", { name: "別のイベントに引き継ぎますか？" });
   await expect.element(dialog.getByText(/^名前を/)).not.toBeInTheDocument();
   await dialog.getByRole("button", { name: "引き継ぐ" }).click();

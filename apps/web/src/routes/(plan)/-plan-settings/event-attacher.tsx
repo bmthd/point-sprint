@@ -239,7 +239,11 @@ function EventPicker({
   today: string | undefined;
   onChoose: (event: OfficialEvent, today: string) => void;
 }) {
+  // The event chosen last, kept while the confirmation closes so its words stay. The select shows
+  // it only while the confirmation is open: a cancelled choice is gone, a confirmed one is the
+  // plan's event and leaves the choices.
   const [eventId, setEventId] = useState("");
+  const [asking, setAsking] = useState(false);
   const event = events.find((candidate) => candidate.id === eventId);
   const period = event ? eventPlanPeriod(event) : undefined;
   const name = event ? attachedPlanName(plan, event, previous) : plan.name;
@@ -252,8 +256,11 @@ function EventPicker({
       <Field.Root label={label}>
         {/* Not `placeholder`, which would name the select in place of its label. */}
         <NativeSelect.Root
-          value={eventId}
-          onChange={(change) => setEventId(change.currentTarget.value)}
+          value={asking ? eventId : ""}
+          onChange={(change) => {
+            setEventId(change.currentTarget.value);
+            setAsking(change.currentTarget.value !== "");
+          }}
         >
           <option value="">{placeholder}</option>
           {events.map((candidate) => (
@@ -291,20 +298,13 @@ function EventPicker({
         }
         cancel="キャンセル"
         success={{ children: action, colorScheme: "primary" }}
-        onSuccess={(onClose) => {
-          if (event) {
-            onChoose(event, today ?? tokyoToday(now()));
-            setEventId("");
-          }
-          onClose();
+        open={asking}
+        onClose={() => setAsking(false)}
+        onSuccess={() => {
+          if (event) onChoose(event, today ?? tokyoToday(now()));
+          setAsking(false);
         }}
-      >
-        <Modal.OpenTrigger>
-          <Button variant="outline" colorScheme="primary" alignSelf="flex-start" disabled={!event}>
-            {action}
-          </Button>
-        </Modal.OpenTrigger>
-      </Modal.Root>
+      />
     </>
   );
 }
