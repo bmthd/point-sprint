@@ -8,26 +8,36 @@ declare module "@tanstack/react-router" {
      * The plan the month's SPU page was opened from. The page goes back to it and switches among
      * its months; without it (from 共通設定, or the URL opened directly) the page goes back to
      * 共通設定 and steps a month at a time. `settings`: opened from the plan's settings, which the
-     * page goes back to instead of the plan.
+     * page goes back to instead of the plan; `board`: opened from the plan's 作戦ボード, which the
+     * page goes back to instead.
      */
-    spuFrom?: { planId: string; settings?: boolean };
+    spuFrom?: { planId: string; settings?: boolean; board?: boolean };
   }
 }
 
+/** Where in the plan the month's SPU page is opened from, and goes back to. */
+export type SpuOrigin = "plan" | "settings" | "board";
+
 /**
- * Opens the month's SPU page from the plan `planId`, or from its settings when `fromSettings`, the
- * URL being the same as from anywhere.
+ * Opens the month's SPU page from the plan `planId`, from its settings or from its board, the URL
+ * being the same as from anywhere.
  */
 export function spuPageFromPlan(
   planId: string,
   month: string,
   account: string | undefined,
-  fromSettings = false,
+  origin: SpuOrigin = "plan",
 ) {
+  const spuFrom =
+    origin === "settings"
+      ? { planId, settings: true }
+      : origin === "board"
+        ? { planId, board: true }
+        : { planId };
   return {
     to: "/spu",
     search: { month, ...(account === undefined ? {} : { account }) },
-    state: { spuFrom: fromSettings ? { planId, settings: true } : { planId } },
+    state: { spuFrom },
   } as const;
 }
 
@@ -41,6 +51,6 @@ export const spuPageFromPlanAtom = atom(
     const plan = get(planAtom(planId));
     const settings = get(accountSettingsAtom);
     const account = settings.enabled && plan ? accountIdOf(plan, settings) : undefined;
-    return spuPageFromPlan(planId, month, account, fromSettings);
+    return spuPageFromPlan(planId, month, account, fromSettings ? "settings" : "plan");
   },
 );
