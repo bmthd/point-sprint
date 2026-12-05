@@ -213,6 +213,7 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
   );
   const form = useForm({ schema: OrderFormSchema, initialInput });
   const autofill = useOrderAutofill(form);
+  const { attachOwner } = autofill;
   const enterUrl = useEnterUrl(form, autofill);
   // A new order starts the way the last one was entered; an order being edited, by its URL if it
   // has one.
@@ -263,7 +264,7 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
     <>
       {/* The header drags the sheet down, as the drag bar does. */}
       {layout === "sheet" ? <Drawer.DragTrigger>{header}</Drawer.DragTrigger> : header}
-      <parts.Body alignItems="stretch">
+      <parts.Body ref={attachOwner} alignItems="stretch">
         <Form
           of={form}
           id={formId}

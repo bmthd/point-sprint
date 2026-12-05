@@ -5,12 +5,16 @@
 import { Field as FormField, useForm } from "@formisch/react";
 import { Alert, Button, Checkbox, Field, Input, Text, Textarea, VStack } from "@workspaces/ui";
 import { atom, useSetAtom } from "jotai";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import * as v from "valibot";
 import { Form, bind, errorsOf } from "#/routes/-form.tsx";
 import type { InquiryResult } from "#/server/inquiry/inquiry.ts";
 import { InquiryInputSchema, type InquiryRequest } from "#/server/inquiry/inquiry-input.ts";
-import { TurnstileWidget, type TurnstileWidgetProps } from "#/routes/-turnstile-widget.tsx";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetProps,
+  type TurnstileWidgetHandle,
+} from "#/routes/-turnstile-widget.tsx";
 
 export type SendInquiry = (request: InquiryRequest) => Promise<InquiryResult>;
 
@@ -50,7 +54,7 @@ export function InquiryForm({ siteKey, widget: Widget = TurnstileWidget }: Props
   const send = useSetAtom(sendInquiryAtom);
   const form = useForm({ schema: InquiryInputSchema, initialInput: emptyInput });
   const [token, setToken] = useState<string | undefined>(undefined);
-  const [resetKey, setResetKey] = useState(0);
+  const widget = useRef<TurnstileWidgetHandle>(null);
   const [status, setStatus] = useState<"editing" | "sent" | "failed">("editing");
 
   if (status === "sent") {
@@ -77,7 +81,7 @@ export function InquiryForm({ siteKey, widget: Widget = TurnstileWidget }: Props
     setStatus("failed");
     // The token has been used: the next try needs a new one.
     setToken(undefined);
-    setResetKey((key) => key + 1);
+    widget.current?.reset();
   };
 
   return (
@@ -116,7 +120,7 @@ export function InquiryForm({ siteKey, widget: Widget = TurnstileWidget }: Props
             いまはお問い合わせを受け付けられません。時間をおいてお試しください。
           </Text>
         ) : (
-          <Widget siteKey={siteKey} onToken={setToken} resetKey={resetKey} />
+          <Widget siteKey={siteKey} onToken={setToken} ref={widget} />
         )}
         {status === "failed" ? (
           <Alert.Root status="error" role="alert">

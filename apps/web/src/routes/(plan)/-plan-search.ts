@@ -18,6 +18,7 @@ declare module "@tanstack/react-router" {
  */
 export const PlanSearchSchema = v.object({
   id: v.optional(v.string()),
+  focus: v.optional(v.picklist(["event"])),
   edit: v.optional(v.string()),
   spu: v.optional(v.string()),
   // Anything but `true` reads as closed, not as a broken URL.

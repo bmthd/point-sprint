@@ -10,7 +10,7 @@ import {
   useInterval,
 } from "@workspaces/ui";
 import { atom, useSetAtom } from "jotai";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   FIRST_MAX_WAIT_MS,
   type ItemLookup,
@@ -85,7 +85,7 @@ export function useItemAutofill(apply: (item: RakutenItem) => void) {
     controller.current = undefined;
   };
 
-  useEffect(() => abandon, []);
+  const attachOwner = useCallback(() => abandon, []);
 
   const start = (page: ItemPage, maxWaitMs: number, waiting: AutofillState) => {
     const lookup = currentLookup();
@@ -157,7 +157,7 @@ export function useItemAutofill(apply: (item: RakutenItem) => void) {
     setState(IDLE);
   };
 
-  return { state, onUrlChange, onUrlCommit, offerWait, wait, cancel, reset };
+  return { attachOwner, state, onUrlChange, onUrlCommit, offerWait, wait, cancel, reset };
 }
 
 export type ItemAutofill = ReturnType<typeof useItemAutofill>;

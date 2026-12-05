@@ -1017,3 +1017,42 @@ test("PC の詳細を閉じた金額編集でも確定前の増分を表示す�
     })
     .toBe(100);
 });
+
+test("pointer reorder leaves no inline transforms on any row", async () => {
+  const screen = await renderWith();
+  await expect.element(rows()).toHaveLength(4);
+  await userEvent.dragAndDrop(
+    screen.getByRole("button", { name: "ショップ0の注文を並べ替え" }),
+    screen.getByRole("button", { name: "ショップ2の注文の詳細と編集" }),
+  );
+  await expectShopsInOrder(rows(), ["ショップ1", "ショップ2", "ショップ0", "ショップ3"]);
+  for (const row of document.querySelectorAll<HTMLElement>("li[data-order-id]")) {
+    expect(row.style.transform).toBe("");
+  }
+});
+
+test("opening and leaving an unchanged row does not save", async () => {
+  const screen = await renderWith(makePlan([baseBenefit], [order(0)]));
+  const update = vi.spyOn(repository().plans, "update");
+  const toggle = screen.getByRole("button", { name: "ショップ0の注文の詳細と編集" });
+  await toggle.click();
+  const url = urlField(rowOf("ショップ0"));
+  url.element().focus();
+  await userEvent.tab();
+  await toggle.click();
+  // Blur has reached commit; a real change afterwards proves that saving remains wired.
+  expect(update).not.toHaveBeenCalled();
+  await screen.getByRole("button", { name: /^ショップ0の注文の商品名/ }).click();
+  await screen.getByRole("textbox", { name: "ショップ0の注文の商品名" }).fill("変更後");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => update.mock.calls.length).toBe(1);
+});
+
+test("a campaign choice made with Space saves immediately", async () => {
+  const screen = await renderWith(makePlan([baseBenefit], [order(0)]));
+  await screen.getByRole("button", { name: "ショップ0の注文の詳細と編集" }).click();
+  const repeat = rowOf("ショップ0").getByRole("checkbox", { name: "リピート購入" });
+  repeat.element().focus();
+  await userEvent.keyboard(" ");
+  await expect.poll(async () => (await stored())?.[0]?.tags.includes("repeat")).toBe(true);
+});

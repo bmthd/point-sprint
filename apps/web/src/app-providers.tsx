@@ -5,8 +5,7 @@ import { QueryClientAtomProvider } from "jotai-tanstack-query/react";
 import { useHydrateAtoms } from "jotai/utils";
 import { type ReactNode, useState } from "react";
 import { repositoryAtom } from "./state/repository.ts";
-import { useSync } from "./state/sync.ts";
-import { syncServerAtom } from "./routes/-sync-server.ts";
+import { syncAtom, syncOutdatedAtom } from "./state/sync.ts";
 import { createIndexedDbRepository } from "./storage/indexed-db-repository.ts";
 import { createMemoryRepository } from "./storage/memory-repository.ts";
 import { OutdatedDatabaseError } from "./storage/repository.ts";
@@ -21,10 +20,10 @@ function HydrateRepository({ children }: { children: ReactNode }) {
 }
 
 /** Syncs with the other devices, for a user who started to. */
-function Sync({ onOutdated }: { onOutdated: () => void }) {
-  const server = useAtomValue(syncServerAtom);
-  useSync(server, onOutdated);
-  return null;
+function Sync({ outdated }: { outdated: boolean }) {
+  useAtomValue(syncAtom);
+  const syncOutdated = useAtomValue(syncOutdatedAtom);
+  return <OutdatedDialog open={outdated || syncOutdated} />;
 }
 
 /** A newer version of the app took over the stored data: nothing works until this page reloads. */
@@ -63,9 +62,8 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <QueryClientAtomProvider client={client}>
       <HydrateRepository>
         {children}
-        <Sync onOutdated={() => setOutdated(true)} />
+        <Sync outdated={outdated} />
       </HydrateRepository>
-      <OutdatedDialog open={outdated} />
     </QueryClientAtomProvider>
   );
 }

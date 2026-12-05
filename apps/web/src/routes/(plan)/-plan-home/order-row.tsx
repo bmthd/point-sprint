@@ -2,9 +2,10 @@
 // React Compiler would memoize what they return and miss every change.
 "use no memo";
 
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { selectAtom } from "jotai/utils";
 
-import { getInput, reset, useField, useForm, validate } from "@formisch/react";
+import { getInput, reset, useForm, validate } from "@formisch/react";
 import {
   type LineItem,
   type Order,
@@ -31,16 +32,17 @@ import {
   runKeyAction,
   useCallbackRef,
   GripVerticalIcon,
+  mergeRefs,
 } from "@workspaces/ui";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
 import {
   type KeyboardEvent,
   type RefObject,
   createContext,
   useContext,
-  useEffect,
+  useCallback,
+  useState,
   useId,
-  useLayoutEffect,
   useRef,
   useMemo,
 } from "react";
@@ -99,6 +101,7 @@ import type { DragStart } from "./use-order-drag.ts";
 export type OrderListContext = {
   /** Starts dragging a row by its handle. */
   startDrag: DragStart;
+  rowMoved: (row: HTMLElement) => void;
   /** The order whose handle gets the focus back once it has moved. */
   focusAfterMoveRef: RefObject<string | null>;
   /** Says where an order moved, through the list's live region. */
@@ -164,69 +167,51 @@ function useOrderEditForm(planId: string, order: Order) {
   const saveDraft = useSaveOrderDraft(planId, useSetAtom(orderSaveFailedAtom));
   const form = useForm({ schema: OrderFormSchema, initialInput: editInputOf(order, shops) });
   /** The input last saved, or being saved: the same input is not saved twice. */
-  const saved = useRef("");
-  // Read once, out of the render: reading every field while the row draws would draw the row
-  // again on every change of any of them.
-  useLayoutEffect(() => {
-    saved.current = inputKey(getInput(form));
-  }, [form]);
+  const [savedRef] = useState(() => ({ current: inputKey(editInputOf(order, shops)) }));
+  const store = useStore();
 
   const commit = async (): Promise<CommitResult> => {
     const input = getInput(form);
     const json = inputKey(input);
-    if (json === saved.current) return "unchanged";
+    if (json === savedRef.current) return "unchanged";
     // A new shop is saved once it has a name.
     if (input.shop === NEW_SHOP && !input.newShopName?.trim() && !input.shopCode) return "pending";
-    const previous = saved.current;
-    saved.current = json;
+    const previous = savedRef.current;
+    savedRef.current = json;
     const result = await validate(form);
     const draft = result.success ? draftOf(result.output, shops, order) : undefined;
     if (!draft) {
-      saved.current = previous;
+      savedRef.current = previous;
       return "invalid";
     }
     if (await saveDraft(draft, false)) return "saved";
     // Not saved: the same input can be saved again.
-    saved.current = previous;
+    savedRef.current = previous;
     return "failed";
   };
   const latestCommit = useCallbackRef(commit);
   const autofill = useOrderAutofill(form, () => void latestCommit());
 
-  useEffect(() => {
-    const next = editInputOf(order, shops);
-    const json = inputKey(next);
-    if (json === saved.current) return;
-    saved.current = json;
-    reset(form, { initialInput: next });
-  }, [order, shops, form]);
+  const subscriptionRef = useCallback(() => {
+    const selectedOrder = orderAtom({ planId, orderId: order.id });
+    const update = () => {
+      const currentOrder = store.get(selectedOrder);
+      if (!currentOrder) return;
+      const next = editInputOf(currentOrder, store.get(shopsAtom));
+      const json = inputKey(next);
+      if (json === savedRef.current) return;
+      savedRef.current = json;
+      reset(form, { initialInput: next });
+    };
+    const unsubscribeOrder = store.sub(selectedOrder, update);
+    const unsubscribeShops = store.sub(shopsAtom, update);
+    return () => {
+      unsubscribeOrder();
+      unsubscribeShops();
+    };
+  }, [planId, order.id, form, store, savedRef]);
 
-  return { form, commit, latestCommit, autofill };
-}
-
-/**
- * Saves a choice as soon as it is made; typed text is saved when its field is left or Enter is
- * pressed. It draws nothing: the fields it watches draw it again, not the row.
- */
-function InstantCommit({ form, commit }: { form: OrderForm; commit: () => Promise<CommitResult> }) {
-  const instantKey = JSON.stringify([
-    useField(form, { path: ["shop"] }).input,
-    useField(form, { path: ["channel"] }).input,
-    useField(form, { path: ["date"] }).input,
-    useField(form, { path: ["items", 0, "taxRate"] }).input,
-    useField(form, { path: ["items", 0, "shopPointRate"] }).input,
-    useField(form, { path: ["is39"] }).input,
-    useField(form, { path: ["repeat"] }).input,
-    useField(form, { path: ["brandDay"] }).input,
-    useField(form, { path: ["is24h"] }).input,
-    useField(form, { path: ["rakutenCard"] }).input,
-  ]);
-  useEffect(() => {
-    // A new shop's name is typed in the shop field: it is saved when the field is left.
-    if (getInput(form).shop === NEW_SHOP) return;
-    void commit();
-  }, [instantKey, commit, form]);
-  return null;
+  return { form, commit, latestCommit, autofill, subscriptionRef };
 }
 
 /**
@@ -270,6 +255,7 @@ function OrderEditor({
         autofill={autofill}
         orderId={orderId}
         onItemRemoved={() => void commit()}
+        commit={commit}
       />
     </Box>
   );
@@ -333,29 +319,42 @@ function LoadedRow(props: OrderRowProps & { order: Order }) {
   const open = useAtomValue(selectAtom(openOrderIdAtom, openSelector));
   const setOpenOrderId = useSetAtom(openOrderIdAtom);
   const toggleHold = useSetAtom(toggleHoldAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const copyOrder = useSetAtom(copyOrderAtom);
   const moveOrder = useSetAtom(moveOrderAtom);
   const save = useSaveOrderChange();
   const savedShopName = useAtomValue(selectAtom(shopAtom(order?.shopId ?? ""), selectShopName));
   const shopName = orderShopName(order, savedShopName);
-  const { startDrag, focusAfterMoveRef, announce, handleHintId, holdHintId } = useListContext();
+  const { startDrag, rowMoved, focusAfterMoveRef, announce, handleHintId, holdHintId } =
+    useListContext();
   const detailId = useId();
   const handleRef = useRef<HTMLButtonElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   /** Set by Tab in the amount: the ⌄ it moves to opens the row. */
   const openOnToggleFocus = useRef(false);
-  const { form, commit, latestCommit, autofill } = useOrderEditForm(planId, order);
+  const { form, commit, autofill, subscriptionRef } = useOrderEditForm(planId, order);
   const enterUrl = useEnterUrl(form, autofill);
 
-  // Moving an order can take its row out of the document for a moment, which drops the focus. Put
-  // back in the commit that moves the row: an effect run after the paint would take back the focus
-  // from wherever the user moved it in between.
-  useLayoutEffect(() => {
-    if (focusAfterMoveRef.current !== orderId) return;
-    focusAfterMoveRef.current = null;
-    handleRef.current?.focus();
-  }, [index, orderId, focusAfterMoveRef]);
+  // Re-attach when the index changes to clear the transform and restore handle focus.
+  const movedRef = useCallback(
+    (element: HTMLButtonElement | null) => {
+      void index;
+      handleRef.current = element;
+      if (!element) return;
+      const row = element.closest("li");
+      if (row) rowMoved(row);
+      if (focusAfterMoveRef.current !== orderId) return;
+      focusAfterMoveRef.current = null;
+      element.focus();
+    },
+    [index, rowMoved, orderId, focusAfterMoveRef],
+  );
+  const attachOwner = autofill.attachOwner;
+  const rowRef = useMemo(
+    () => mergeRefs(itemRef, attachOwner, subscriptionRef),
+    [itemRef, attachOwner, subscriptionRef],
+  );
 
   const held = order.onHold;
   const simple = isSimpleOrder(order);
@@ -398,12 +397,11 @@ function LoadedRow(props: OrderRowProps & { order: Order }) {
 
   return (
     <List.Item
-      ref={itemRef}
+      ref={rowRef}
       data-order-id={orderId}
       // Held up while it is dragged.
       _grabbed={{ zIndex: "1", boxShadow: "md", transitionProperty: "none" }}
     >
-      <InstantCommit form={form} commit={latestCommit} />
       <Box
         // Painted, so a dragged row covers the rows it passes.
         bg="bg.panel"
@@ -417,7 +415,7 @@ function LoadedRow(props: OrderRowProps & { order: Order }) {
       >
         {/* Drawn as tall as its dots, but pressed in a 44px square that reaches past its column. */}
         <IconButton
-          ref={handleRef}
+          ref={movedRef}
           variant="ghost"
           size="lg"
           colorScheme="gray"
@@ -464,7 +462,7 @@ function LoadedRow(props: OrderRowProps & { order: Order }) {
             "aria-label": `${shopName}の注文を購入決定`,
             "aria-describedby": holdHintId,
           }}
-          onChange={() => save(toggleHold({ planId, orderId }))}
+          onChange={() => save(checkSpuLoss(() => toggleHold({ planId, orderId })))}
         />
         <OrderBadge badge={props.badge} />
         {/* Each column in the same lanes: a small line, the main line, the campaigns' line. */}

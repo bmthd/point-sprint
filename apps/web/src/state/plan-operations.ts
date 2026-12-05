@@ -76,6 +76,7 @@ function planOperationAtom<TArgs>(toChange: (args: TArgs) => (plan: Plan) => Pla
           saveMonth({ accountId, month, change: (ids) => enableSpu(ids, [benefitId]) }),
         ),
       );
+      return saved;
     },
   );
 }

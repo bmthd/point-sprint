@@ -24,13 +24,14 @@ import {
   IconButton,
   Text,
   useBoolean,
+  mergeRefs,
   PlusIcon,
   XIcon,
 } from "@workspaces/ui";
 import { selectAtom } from "jotai/utils";
 
 import { useAtomValue, useSetAtom } from "jotai";
-import { type ReactNode, useId, useRef } from "react";
+import { type ReactNode, useId, useMemo, useRef } from "react";
 import * as v from "valibot";
 import { grouped, rateText, yen } from "#/ui/format.ts";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
@@ -97,12 +98,17 @@ function SpendTiersCard({ planId, benefitId }: { planId: string; benefitId: stri
   const [open, { on, toggle }] = useBoolean();
   const sectionRef = useRef<HTMLElement>(null);
   const deletion = useDeleteCampaign(planId, sectionRef);
-  useEventChangeRequest(!!plan && !!benefit && isEventBenefit(plan, benefit), on, sectionRef);
+  const eventRequest = useEventChangeRequest(
+    planId,
+    !!plan && !!benefit && isEventBenefit(plan, benefit),
+    on,
+  );
+  const cardRef = useMemo(() => mergeRefs(sectionRef, eventRequest), [sectionRef, eventRequest]);
   if (!plan || benefit?.kind !== "spend-tiers") return null;
   return (
     <Card.Root
       as="section"
-      ref={sectionRef}
+      ref={cardRef}
       tabIndex={-1}
       aria-label={benefit.label}
       overflow="hidden"

@@ -1,5 +1,5 @@
 import { clampNumber } from "@workspaces/ui";
-import { type PointerEvent, type RefObject, useEffect, useLayoutEffect, useState } from "react";
+import { type PointerEvent, type RefObject, useCallback, useState } from "react";
 
 /** How far a pressed handle moves before the press becomes a drag, in px. */
 const DRAG_THRESHOLD = 4;
@@ -42,25 +42,10 @@ export type DragStart = (
  * aside to leave room where it will land. The rows are moved with transforms written to their
  * elements, so a drag renders nothing until it is dropped: then `onDrop` gets the new index.
  */
-export function useOrderDrag({
-  listRef,
-  orders,
-}: {
-  listRef: RefObject<HTMLElement | null>;
-  /** Changes when the orders are reordered, which puts every row back where it is laid out. */
-  orders: unknown;
-}): DragStart {
+export function useOrderDrag({ listRef }: { listRef: RefObject<HTMLElement | null> }) {
   const [drag] = useState(() => dragOf(listRef));
-
-  // The reordered rows are laid out where they were moved to, so their transforms come off at once.
-  useLayoutEffect(() => {
-    if (!drag.active()) drag.settle();
-  }, [orders, drag]);
-
-  // A list that goes away stops its drag, which would scroll the window on every frame.
-  useEffect(() => () => drag.cancel(), [drag]);
-
-  return drag.start;
+  const ownerRef = useCallback(() => () => drag.cancel(), [drag]);
+  return { start: drag.start, rowMoved: drag.rowMoved, listRef: ownerRef };
 }
 
 /** The drag of one list's rows, made once for the list so its `start` stays the same function. */
@@ -150,12 +135,9 @@ function dragOf(listRef: RefObject<HTMLElement | null>) {
     }
     // The rows stay where they were moved to until the reordered list is laid out, or the move
     // fails and they go back.
-    drag
-      .onDrop(drag.to)
-      .catch(() => {})
-      .finally(() => {
-        if (!current) settle();
-      });
+    drag.onDrop(drag.to).catch(() => {
+      if (!current) settle();
+    });
   };
 
   function onMove(event: globalThis.PointerEvent) {
@@ -218,7 +200,12 @@ function dragOf(listRef: RefObject<HTMLElement | null>) {
   return {
     start,
     settle,
-    active: () => current !== null,
+    rowMoved: (row: HTMLElement) => {
+      if (current) return;
+      row.style.transform = "";
+      delete row.dataset.grabbed;
+      if (listRef.current) delete listRef.current.dataset.dragging;
+    },
     cancel: () => {
       if (current) end(current, false);
     },

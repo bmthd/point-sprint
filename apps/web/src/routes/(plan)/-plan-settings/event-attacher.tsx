@@ -1,3 +1,6 @@
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
+import { settingsPanel } from "#/routes/(plan)/-plan-search.ts";
+import { useLocation, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   attachedPlanName,
   type Benefit,
@@ -16,9 +19,10 @@ import {
   NativeSelect,
   Text,
   useBoolean,
+  mergeRefs,
 } from "@workspaces/ui";
-import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { planAtom } from "#/state/derived.ts";
 import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
@@ -33,34 +37,42 @@ const periodText = (event: OfficialEvent) => whenText({ type: "range", ...eventP
 
 const now = () => new Date();
 
-/**
- * Set to open the card of the plan's event, where it is carried over to another event, the next
- * time the settings show: the plan's 「別のイベントに引き継ぐ」 opens the settings with it.
- */
-export const eventChangeRequestAtom = atom(false);
-
 /** Whether `benefit` came with the plan's event, so that its card is where the event is changed. */
 export function isEventBenefit(plan: Pick<Plan, "officialEventId">, benefit: Benefit) {
   return plan.officialEventId !== undefined && !isAddedCampaign(plan, benefit);
 }
 
-/**
- * Opens the card of the plan's event and brings it into view when `eventChangeRequestAtom` asks
- * for it. `enabled` on that one card only: the first that sees the request clears it.
- */
-export function useEventChangeRequest(
-  enabled: boolean,
-  open: () => void,
-  section: RefObject<HTMLElement | null>,
-) {
-  const [requested, setRequested] = useAtom(eventChangeRequestAtom);
-  useEffect(() => {
-    if (!requested || !enabled) return;
-    setRequested(false);
-    open();
-    // Once the card has opened, so that its fields are in view too.
-    requestAnimationFrame(() => section.current?.scrollIntoView({ block: "start" }));
-  }, [requested, enabled, open, section, setRequested]);
+/** Opens and scrolls to the event card requested by the URL. */
+export function useEventChangeRequest(planId: string, enabled: boolean, open: () => void) {
+  const { focus } = useSearch({ strict: false });
+  const navigate = useNavigate();
+  const pathname = useLocation({ select: (location) => location.pathname });
+  const closesBack = useLocation({ select: (location) => location.state.closesBack });
+  const requested = enabled && focus === "event";
+  return useCallback(
+    (element: HTMLElement | null) => {
+      if (!element || !requested) return;
+      open();
+      requestAnimationFrame(() => element.scrollIntoView({ block: "start" }));
+      if (pathname === "/plan/settings") {
+        void navigate({
+          to: "/plan/settings",
+          search: { id: planId },
+          replace: true,
+          resetScroll: false,
+          state: { closesBack },
+        });
+      } else {
+        void navigate({
+          ...settingsPanel(planId),
+          replace: true,
+          resetScroll: false,
+          state: { closesBack },
+        });
+      }
+    },
+    [requested, open, navigate, pathname, planId, closesBack],
+  );
 }
 
 /**
@@ -87,24 +99,20 @@ export function PlanEventCard({ planId }: { planId: string }) {
   const events = useAtomValue(officialEventsAtom);
   const attach = useSetAtom(attachToEventAtom);
   const save = useSaveSettingsChange(planId);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const today = useToday(now);
   const [open, { on, toggle }] = useBoolean();
   const sectionRef = useRef<HTMLElement>(null);
   const panelId = useId();
-  useEventChangeRequest(plan?.officialEventId !== undefined, on, sectionRef);
+  const eventRequest = useEventChangeRequest(planId, plan?.officialEventId !== undefined, on);
+  const cardRef = useMemo(() => mergeRefs(sectionRef, eventRequest), [sectionRef, eventRequest]);
   if (!plan) return null;
   const attached = plan.officialEventId !== undefined;
   const title = attached
     ? (events.find((event) => event.id === plan.officialEventId)?.name ?? "公式イベント")
     : "イベントなし";
   return (
-    <Card.Root
-      as="section"
-      ref={sectionRef}
-      tabIndex={-1}
-      aria-label="公式イベント"
-      overflow="hidden"
-    >
+    <Card.Root as="section" ref={cardRef} tabIndex={-1} aria-label="公式イベント" overflow="hidden">
       {/* The summary takes two lines, so the row grows with it instead of the button's fixed height. */}
       <Button
         variant="ghost"
@@ -158,7 +166,9 @@ export function PlanEventCard({ planId }: { planId: string }) {
                   action="結びつける"
                   title="公式イベントに結びつけますか？"
                   today={today}
-                  onChoose={(event, today) => save(attach({ planId: plan.id, event, today }))}
+                  onChoose={(event, today) =>
+                    save(checkSpuLoss(() => attach({ planId: plan.id, event, today })))
+                  }
                 />
               ) : null}
             </>
@@ -178,6 +188,7 @@ export function EventCarryOver({ planId }: { planId: string }) {
   const events = useAtomValue(officialEventsAtom);
   const carryOver = useSetAtom(carryOverToEventAtom);
   const save = useSaveSettingsChange(planId);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const today = useToday(now);
   if (!plan || events.length === 0) return null;
   const previous = events.find((candidate) => candidate.id === plan.officialEventId);
@@ -203,7 +214,9 @@ export function EventCarryOver({ planId }: { planId: string }) {
       releasesHold={plan.onHold === true}
       previous={previous}
       today={today}
-      onChoose={(event, today) => save(carryOver({ planId: plan.id, event, previous, today }))}
+      onChoose={(event, today) =>
+        save(checkSpuLoss(() => carryOver({ planId: plan.id, event, previous, today })))
+      }
     />
   );
 }

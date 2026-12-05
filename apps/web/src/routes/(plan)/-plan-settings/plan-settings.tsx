@@ -19,7 +19,6 @@ import { useRef } from "react";
 import { settingsPanel } from "#/routes/(plan)/-plan-search.ts";
 import { planAtom, planResultAtom } from "#/state/derived.ts";
 import { PlanPage } from "#/routes/(plan)/-plan-page.tsx";
-import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { RouterButton, RouterIconButton } from "#/ui/router-link.tsx";
 import { AccountPicker } from "./account-picker.tsx";
 import { CampaignToggles } from "./campaign-toggles.tsx";
@@ -182,7 +181,6 @@ export function SettingsPanelButton({
 }
 
 function SettingsScreen({ planId }: { planId: string }) {
-  useSpuLossNotice(planId);
   const navigate = useNavigate();
   const spuPage = useSetAtom(spuPageFromPlanAtom);
   return (

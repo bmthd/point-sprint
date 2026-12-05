@@ -1,3 +1,4 @@
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { DEFAULT_ACCOUNT_ID, type Plan, accountIdOf } from "@workspaces/domain";
 import { Card, Field, NativeSelect, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -17,6 +18,7 @@ export function AccountPicker({ planId }: { planId: string }) {
   const plan = useAtomValue(planAtom(planId));
   const settings = useAtomValue(accountSettingsAtom);
   const savePlan = useSetAtom(runSavePlanAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const save = useSaveSettingsChange(planId);
   if (!plan || !settings.enabled) return null;
   return (
@@ -28,13 +30,15 @@ export function AccountPicker({ planId }: { planId: string }) {
             onChange={(event) => {
               const accountId = event.currentTarget.value;
               save(
-                savePlan({
-                  planId: plan.id,
-                  change: (current) => {
-                    if (!current) throw new Error(`plan ${plan.id} does not exist`);
-                    return withAccount(current, accountId);
-                  },
-                }),
+                checkSpuLoss(() =>
+                  savePlan({
+                    planId: plan.id,
+                    change: (current) => {
+                      if (!current) throw new Error(`plan ${plan.id} does not exist`);
+                      return withAccount(current, accountId);
+                    },
+                  }),
+                ),
               );
             }}
           >

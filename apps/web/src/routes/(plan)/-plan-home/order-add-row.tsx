@@ -27,6 +27,7 @@ import {
   type PointerEvent,
   type RefObject,
   useId,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -110,6 +111,8 @@ export function OrderAddRow({
   const nameRef = useRef<HTMLInputElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const itemRef = useRef<HTMLLIElement>(null);
+  const attachOwner = autofill.attachOwner;
+  const rowRef = useMemo(() => mergeRefs(itemRef, attachOwner), [itemRef, attachOwner]);
   /** Set by Tab in the amount: the ⌄ it moves to opens the row's conditions. */
   const openOnToggleFocus = useRef(false);
   const nameId = useId();
@@ -175,7 +178,7 @@ export function OrderAddRow({
   };
 
   return (
-    <List.Item ref={itemRef} onBlur={onRowBlur}>
+    <List.Item ref={rowRef} onBlur={onRowBlur}>
       <Box
         display="grid"
         gridTemplateColumns={rowColumns}

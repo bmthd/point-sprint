@@ -9,11 +9,11 @@ import {
   PointsSchema,
 } from "@workspaces/domain";
 
-import { Box, Flex, Button, Card, Text, useBoolean } from "@workspaces/ui";
+import { Box, Flex, Button, Card, Text, useBoolean, mergeRefs } from "@workspaces/ui";
 import { selectAtom } from "jotai/utils";
 
 import { useAtomValue, useSetAtom } from "jotai";
-import { useId, useRef } from "react";
+import { useId, useMemo, useRef } from "react";
 import { planAtom } from "#/state/derived.ts";
 import * as v from "valibot";
 import { grouped, rateText } from "#/ui/format.ts";
@@ -67,12 +67,13 @@ export function ShopAroundSettings({ planId }: { planId: string }) {
   const [open, { on, toggle }] = useBoolean();
   const sectionRef = useRef<HTMLElement>(null);
   const deletion = useDeleteCampaign(planId, sectionRef);
-  useEventChangeRequest(event, on, sectionRef);
+  const eventRequest = useEventChangeRequest(planId, event, on);
+  const cardRef = useMemo(() => mergeRefs(sectionRef, eventRequest), [sectionRef, eventRequest]);
 
   return (
     <Card.Root
       as="section"
-      ref={sectionRef}
+      ref={cardRef}
       tabIndex={-1}
       aria-label="買いまわりと上限"
       overflow="hidden"

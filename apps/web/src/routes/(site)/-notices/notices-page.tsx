@@ -1,6 +1,6 @@
 import { Card, Flex, Heading, Separator, Text, VStack } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
-import { useEffect } from "react";
+import { useCallback } from "react";
 import { markNoticesReadAtom } from "#/state/mutations.ts";
 import { PageWithSidebar } from "#/routes/(site)/-page-with-sidebar.tsx";
 import { NoticeDate } from "#/routes/-notices/notice-date.tsx";
@@ -35,9 +35,13 @@ function NoticeArticle({ notice }: { notice: Notice }) {
 export function NoticesPage({ notices = allNotices }: { notices?: readonly Notice[] }) {
   const sorted = newestFirst(notices);
   const { mutate: markRead } = useAtomValue(markNoticesReadAtom);
-  useEffect(() => {
-    markRead(notices.map((notice) => notice.id));
-  }, [notices, markRead]);
+  const readRef = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element) return;
+      markRead(notices.map((notice) => notice.id));
+    },
+    [notices, markRead],
+  );
   return (
     <PageWithSidebar maxW="640px">
       <ColumnHead mb="2.5">
@@ -45,7 +49,7 @@ export function NoticesPage({ notices = allNotices }: { notices?: readonly Notic
           お知らせ
         </Heading>
       </ColumnHead>
-      <Card.Root>
+      <Card.Root ref={readRef}>
         <Card.Body alignItems="stretch">
           {sorted.length === 0 ? (
             <Text color="fg.muted">お知らせはありません。</Text>
