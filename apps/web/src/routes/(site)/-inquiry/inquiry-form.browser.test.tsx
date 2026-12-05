@@ -1,3 +1,4 @@
+import { useImperativeHandle, useState } from "react";
 import { Provider, createStore } from "jotai";
 import { UIProvider } from "@workspaces/ui";
 import { config, theme } from "@workspaces/ui/theme";
@@ -11,7 +12,20 @@ import type { TurnstileWidgetProps } from "#/routes/-turnstile-widget.tsx";
 // stood in for.
 
 /** Passes the check with a token numbered by the times it was reset. */
-function FakeWidget({ onToken, resetKey }: TurnstileWidgetProps) {
+const resetWidget = vi.fn();
+
+function FakeWidget({ onToken, ref }: TurnstileWidgetProps) {
+  const [resetKey, setResetKey] = useState(0);
+  useImperativeHandle(
+    ref,
+    () => ({
+      reset: () => {
+        resetWidget();
+        setResetKey((key) => key + 1);
+      },
+    }),
+    [],
+  );
   return (
     <button type="button" onClick={() => onToken(`token-${resetKey}`)}>
       確認を済ませる
@@ -34,6 +48,7 @@ async function renderForm(
   { siteKey }: { siteKey?: string } = { siteKey: "site-key" },
 ) {
   await cleanup();
+  resetWidget.mockClear();
   const store = createStore();
   store.set(inquirySenderAtom, { send });
   return render(
@@ -134,6 +149,7 @@ describe("the inquiry form", () => {
     await expect.element(fields(screen).email).toHaveValue("user@example.com");
     await expect.element(fields(screen).body).toHaveValue("計算が合いません。");
     await expect.element(fields(screen).wantsReply).toBeChecked();
+    expect(resetWidget).toHaveBeenCalledOnce();
     // The used token is dropped, and the check starts again.
     await expect.element(fields(screen).submit).toBeDisabled();
 

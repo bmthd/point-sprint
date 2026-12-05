@@ -59,10 +59,12 @@ export function RakutenCardSwitch({
   form,
   plan,
   original,
+  onChoice,
 }: {
   form: OrderForm;
   plan: Plan;
   original?: Order;
+  onChoice?: () => void;
 }) {
   const months = useAtomValue(spuMonthsAtom);
   const date = useField(form, { path: ["date"] });
@@ -72,17 +74,21 @@ export function RakutenCardSwitch({
     hasRakutenCardSpu(months, planAccountId(plan), month) ||
     hasRakutenCardCampaign(plan) ||
     paid.input === false;
-  return asked ? <CardSwitch form={form} planId={plan.id} original={original} /> : null;
+  return asked ? (
+    <CardSwitch form={form} planId={plan.id} original={original} onChoice={onChoice} />
+  ) : null;
 }
 
 function CardSwitch({
   form,
   planId,
   original,
+  onChoice,
 }: {
   form: OrderForm;
   planId: string;
   original: Order | undefined;
+  onChoice?: () => void;
 }) {
   const card = useRakutenCardPoints(form, planId, original);
   const hintId = useId();
@@ -93,6 +99,10 @@ function CardSwitch({
         <Flex direction="column" gap="0.5">
           <Switch
             {...field.props}
+            onChange={(event) => {
+              field.props.onChange(event);
+              onChoice?.();
+            }}
             checked={field.input === true}
             colorScheme="primary"
             reverse

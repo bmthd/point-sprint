@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import { siteUrl } from "./site-url.ts";
 
 export const siteName = "ポイントスプリント";
@@ -83,14 +82,4 @@ export function pageHead({
     ],
     links: [{ rel: "canonical", href: url }],
   };
-}
-
-/**
- * Puts `title` in the tab once it is known on the client, for a page whose name the prerendered
- * HTML cannot hold (a plan, whose ID is in the query string and whose data is on this device).
- */
-export function useClientTitle(title: string | undefined) {
-  useEffect(() => {
-    if (title !== undefined) document.title = pageTitle(title);
-  }, [title]);
 }

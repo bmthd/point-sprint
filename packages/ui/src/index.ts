@@ -1,6 +1,7 @@
 export * from "@yamada-ui/react/core"
 export * from "@yamada-ui/react/theme"
 export * from "@yamada-ui/react/utils"
+export { mergeRefs } from "./merge-refs.ts"
 
 export * from "@yamada-ui/react/components/accordion"
 export * from "@yamada-ui/react/components/action-bar"

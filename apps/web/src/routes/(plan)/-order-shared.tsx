@@ -1,3 +1,4 @@
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import {
   type Benefit,
   type BreakdownRow,
@@ -170,11 +171,14 @@ export function revealBottom(element: Element, top: Element = element) {
  */
 export function useSaveOrderDraft(planId: string, setFailed: (failed: boolean) => void) {
   const saveOrderDraft = useSetAtom(saveOrderDraftAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   return async (draft: OrderDraft | undefined, isNew: boolean) => {
     setFailed(draft === undefined);
     if (!draft) return false;
     try {
-      await saveOrderDraft({ planId, draft, isNew });
+      const change = () => saveOrderDraft({ planId, draft, isNew });
+      if (isNew) await change();
+      else await checkSpuLoss(change);
       return true;
     } catch {
       setFailed(true);
@@ -319,6 +323,7 @@ export function useOrderConfirm(
   orderCount: number,
 ) {
   const removeOrder = useSetAtom(removeOrderAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const clearOrders = useSetAtom(clearOrdersAtom);
   const save = useSaveOrderChange();
   const { open, onOpen, onClose } = useDisclosure();
@@ -358,9 +363,9 @@ export function useOrderConfirm(
       finalFocusRef={finalFocus}
       onClose={onClose}
       onSuccess={() => {
-        if (confirm?.kind === "reset") save(clearOrders({ planId }));
+        if (confirm?.kind === "reset") save(checkSpuLoss(() => clearOrders({ planId })));
         if (confirm?.kind === "delete") {
-          save(removeOrder({ planId, orderId: confirm.orderId }));
+          save(checkSpuLoss(() => removeOrder({ planId, orderId: confirm.orderId })));
         }
         onClose();
         finalFocus.current = headingRef.current;

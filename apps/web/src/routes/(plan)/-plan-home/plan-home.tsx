@@ -20,7 +20,7 @@ import { type ReactNode, useId, useState } from "react";
 import { planResultAtom, planAtom, orderAtom, calculatedPlanAtom } from "#/state/derived.ts";
 import { PlanHoldBadge } from "#/routes/-plan-hold-badge.tsx";
 import { NEW_ORDER, OrderEditor } from "#/routes/(plan)/-order-editor/order-editor.tsx";
-import { eventChangeRequestAtom } from "#/routes/(plan)/-plan-settings/event-attacher.tsx";
+import { settingsPanel as settingsPanelTarget } from "#/routes/(plan)/-plan-search.ts";
 import {
   SettingsPanelButton,
   useSettingsPanelTarget,
@@ -41,7 +41,6 @@ import { PointBreakdown } from "#/routes/-point-breakdown.tsx";
 import { ShopLadder } from "./shop-ladder.tsx";
 import { SummaryCard, countedAmount, effectiveRate } from "./summary-card.tsx";
 import { Warnings } from "#/routes/(plan)/-warnings.tsx";
-import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { SpuPanel, useSpuPanelTarget } from "./spu-panel.tsx";
 import { spuPageFromPlanAtom } from "#/routes/(plan)/-spu-month/spu-from.ts";
 import { SpuSettingsCard } from "#/routes/(plan)/-spu-month/spu-month-rows.tsx";
@@ -158,7 +157,6 @@ function Home({ planId }: { planId: string }) {
   const today = useToday(now);
   const lines = calculated && result ? capLines(calculated, result) : [];
   const [taxRate, setTaxRate] = useState<TaxRate>(0.1);
-  useSpuLossNotice(planId);
   // Wider than the `lg` breakpoint, which keeps one column: the summary is a column to the right of
   // the orders, the orders are a table, and the settings and a month's SPU open in a side panel.
   const wide = useBreakpointValue({ base: true, lg: false });
@@ -177,13 +175,24 @@ function Home({ planId }: { planId: string }) {
   const settingsPanel = useSettingsPanelTarget(planId);
   const { open: editOrder } = editor;
   const addOrder = () => editOrder(NEW_ORDER);
-  const requestEventChange = useSetAtom(eventChangeRequestAtom);
   // The settings open with the card of the plan's event opened: in the side panel on a wide screen, else their own page.
   const carryOver = () => {
-    requestEventChange(true);
-    if (wide) settingsPanel.onOpen();
+    if (wide) {
+      const target = settingsPanelTarget(planId);
+      void navigate({
+        ...target,
+        search: { ...target.search, focus: "event" },
+        mask: { ...target.mask, search: { ...target.mask.search, focus: "event" } },
+        state: { closesBack: true },
+      });
+    }
     // The card scrolls itself into view, which resetting the scroll would undo.
-    else void navigate({ to: "/plan/settings", search: { id: planId }, resetScroll: false });
+    else
+      void navigate({
+        to: "/plan/settings",
+        search: { id: planId, focus: "event" },
+        resetScroll: false,
+      });
   };
   const resultHeadingId = useId();
   if (!plan || !result) return null;

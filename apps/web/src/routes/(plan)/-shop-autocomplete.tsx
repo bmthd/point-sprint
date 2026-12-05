@@ -19,7 +19,15 @@ const createLabel = (name: string) => `「${name}」を新しく作る`;
  * (`allowCustomValue`) but offers no choice to create it, so the last choice does; drop that
  * choice when `Autocomplete` can create one itself.
  */
-export function ShopAutocomplete({ form, size }: { form: OrderForm; size?: "lg" }) {
+export function ShopAutocomplete({
+  form,
+  size,
+  onChoice,
+}: {
+  form: OrderForm;
+  size?: "lg";
+  onChoice?: () => void;
+}) {
   const shops = useAtomValue(shopsAtom);
   const sortedShops = useSortedShops(shops);
   const shop = useField(form, { path: ["shop"] });
@@ -37,6 +45,7 @@ export function ShopAutocomplete({ form, size }: { form: OrderForm; size?: "lg" 
     setInput(form, { path: ["newShopName"], input: "" });
     setInput(form, { path: ["shopCode"], input: "" });
     setInput(form, { path: ["is39"], input: next?.tags.includes("39shop") ?? false });
+    onChoice?.();
   };
 
   const type = (value: string) => {

@@ -5,7 +5,7 @@ import { ClientOnly } from "@tanstack/react-router";
 import { Button, Heading, Text, VStack } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import type { ReactNode } from "react";
-import { useClientTitle } from "#/page-head.ts";
+import { pageTitle } from "#/page-head.ts";
 
 import { plansQueryAtom, shopsQueryAtom, retryPlanPageLoadAtom } from "#/state/query-atoms.ts";
 import { RouterLink } from "#/ui/router-link.tsx";
@@ -52,7 +52,6 @@ function PlanScreen({ id, title, render }: PlanPageProps) {
         ? "ready"
         : "loading";
   const retry = useSetAtom(retryPlanPageLoadAtom);
-  useClientTitle(name === undefined ? undefined : title(name));
   if (loadState === "error") return <LoadError onRetry={retry} />;
   if (loadState === "loading") {
     return (
@@ -61,7 +60,12 @@ function PlanScreen({ id, title, render }: PlanPageProps) {
       </Text>
     );
   }
-  return name !== undefined && id !== undefined ? render(id) : <NotFound />;
+  return (
+    <>
+      {name !== undefined ? <title>{pageTitle(title(name))}</title> : null}
+      {name !== undefined && id !== undefined ? render(id) : <NotFound />}
+    </>
+  );
 }
 
 type PlanPageProps = {

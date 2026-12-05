@@ -37,7 +37,7 @@ test("a held plan of an ended event offers to carry it over, and opens the setti
     .toBeVisible();
   await carryOver().click();
   await expect.poll(() => screen.router.state.location.pathname).toBe("/plan/settings");
-  expect(screen.router.state.location.search).toEqual({ id: planOfEvent().id });
+  expect(screen.router.state.location.search).toEqual({ id: planOfEvent().id, focus: "event" });
 });
 
 test("on a wide screen, the settings open in the side panel with the card of the plan's event opened", async () => {
@@ -62,4 +62,31 @@ test("a plan that is not held, or whose event has not ended, is not offered to b
   await render(planOfEvent({ onHold: true, period: { start: "2026-11-20", end: "2026-11-27" } }));
   await expect.element(page.getByRole("heading", { name: planOfEvent().name })).toBeVisible();
   await expect.element(carryOver()).not.toBeInTheDocument();
+});
+
+test("a carry-over request opens the event card when the wide settings panel is already open", async () => {
+  await page.viewport(1280, 900);
+  const screen = await render(planOfEvent({ onHold: true }));
+  await screen.router.navigate({
+    to: "/plan",
+    search: { id: planOfEvent().id, settings: true },
+    state: { closesBack: true },
+  });
+  const panel = page.getByRole("dialog", { name: "プランの設定" });
+  const toggle = panel
+    .getByRole("region", { name: "買いまわりと上限" })
+    .getByRole("button", { name: /ショップ買いまわり|お買い物マラソン/ });
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "false");
+  // The home requests the same URL while this card is already mounted.
+  await screen.router.navigate({
+    to: "/plan",
+    search: { id: planOfEvent().id, settings: true, focus: "event" },
+    state: { closesBack: true },
+  });
+  await expect.element(toggle).toHaveAttribute("aria-expanded", "true");
+  await expect.element(panel.getByRole("textbox", { name: "プランの名前" })).toBeInViewport();
+  await expect
+    .poll(() => screen.router.state.location.search)
+    .toEqual({ id: planOfEvent().id, settings: true });
+  expect(screen.router.state.location.state.closesBack).toBe(true);
 });

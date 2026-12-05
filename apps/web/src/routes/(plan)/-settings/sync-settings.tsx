@@ -13,7 +13,7 @@ import {
 } from "@workspaces/ui";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
-import { type ComponentType, useState } from "react";
+import { type ComponentType, useRef, useState } from "react";
 import { repositoryAtom } from "#/state/repository.ts";
 import {
   type SyncStatus,
@@ -35,7 +35,11 @@ import {
   unlockWithRecoveryCode,
 } from "#/storage/sync-passkey.ts";
 import { syncServerAtom } from "#/routes/-sync-server.ts";
-import { TurnstileWidget, type TurnstileWidgetProps } from "#/routes/-turnstile-widget.tsx";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetProps,
+  type TurnstileWidgetHandle,
+} from "#/routes/-turnstile-widget.tsx";
 import { RecoveryCodeDialog, RecoveryCodeEntry } from "./recovery-code-dialog.tsx";
 
 /** A step the user took, for Google Analytics: how many start and how many get through. */
@@ -125,7 +129,7 @@ export function SyncSettings({
   const [pending, setPending] = useState(false);
   const [starting, setStarting] = useState(false);
   const [token, setToken] = useState<string>();
-  const [resetKey, setResetKey] = useState(0);
+  const widget = useRef<TurnstileWidgetHandle>(null);
   const [started, setStarted] = useState<{ code: string; withoutPrf: boolean }>();
   const [locked, setLocked] = useState<Locked>();
   const [recovering, setRecovering] = useState(false);
@@ -155,7 +159,7 @@ export function SyncSettings({
       } finally {
         // A token is good for one request only.
         setToken(undefined);
-        setResetKey((key) => key + 1);
+        widget.current?.reset();
       }
     });
   const logIn = () =>
@@ -234,7 +238,7 @@ export function SyncSettings({
           </Text>
         ) : (
           <VStack gap="2" alignItems="stretch">
-            <Widget siteKey={siteKey} onToken={setToken} resetKey={resetKey} />
+            <Widget siteKey={siteKey} onToken={setToken} ref={widget} />
             <Button
               colorScheme="primary"
               alignSelf="start"

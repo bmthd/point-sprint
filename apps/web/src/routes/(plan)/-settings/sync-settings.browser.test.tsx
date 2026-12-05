@@ -1,3 +1,4 @@
+import { useImperativeHandle } from "react";
 import { useHydrateAtoms } from "jotai/utils";
 import { syncServerAtom } from "#/routes/-sync-server.ts";
 import { expect, test, vi } from "vite-plus/test";
@@ -13,7 +14,10 @@ import { SyncSettings } from "./sync-settings.tsx";
 // The passkeys, Turnstile and the server are stood in for: what is tested is what the section
 // asks of the user.
 
-function FakeWidget({ onToken }: TurnstileWidgetProps) {
+const resetWidget = vi.fn();
+
+function FakeWidget({ onToken, ref }: TurnstileWidgetProps) {
+  useImperativeHandle(ref, () => ({ reset: resetWidget }), []);
   return (
     <button type="button" onClick={() => onToken("token")}>
       確認を済ませる

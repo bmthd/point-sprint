@@ -1,3 +1,4 @@
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { selectAtom } from "jotai/utils";
 import {
   taxExcludedTarget,
@@ -76,6 +77,7 @@ export function OrderCard(props: OrderCardProps) {
   const setOpenOrderId = useSetAtom(openOrderIdAtom);
   const save = useSaveOrderChange();
   const toggleHold = useSetAtom(toggleHoldAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const copyOrder = useSetAtom(copyOrderAtom);
   const moveOrder = useSetAtom(moveOrderAtom);
   const savedShopName = useAtomValue(selectAtom(shopAtom(order?.shopId ?? ""), selectShopName));
@@ -120,7 +122,7 @@ export function OrderCard(props: OrderCardProps) {
               "aria-label": `${shopName}の注文を購入決定`,
               "aria-describedby": holdHintId,
             }}
-            onChange={() => save(toggleHold({ planId, orderId }))}
+            onChange={() => save(checkSpuLoss(() => toggleHold({ planId, orderId })))}
           />
           <Button
             variant="ghost"

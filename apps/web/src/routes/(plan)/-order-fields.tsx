@@ -102,7 +102,15 @@ const TAX_LABELS: Record<TaxRateValue, string> = {
 };
 
 /** Where the order was bought: the shop's own when a saved shop is chosen, else the order's. */
-export function ChannelField({ form, size }: { form: OrderForm; size?: "lg" }) {
+export function ChannelField({
+  form,
+  size,
+  onChoice,
+}: {
+  form: OrderForm;
+  size?: "lg";
+  onChoice?: () => void;
+}) {
   const shops = useAtomValue(shopsAtom);
   const shop = useField(form, { path: ["shop"] });
   const saved = shops.find((other) => other.id === shop.input);
@@ -113,6 +121,10 @@ export function ChannelField({ form, size }: { form: OrderForm; size?: "lg" }) {
           <NativeSelect.Root
             size={size}
             {...bind(field)}
+            onChange={(event) => {
+              field.props.onChange(event);
+              onChoice?.();
+            }}
             // A saved shop is on one channel, so the field shows it and stays as it is.
             {...(saved ? { value: saved.channel, disabled: true } : {})}
           >

@@ -1,5 +1,5 @@
 import { Box, Text, useCallbackRef } from "@workspaces/ui";
-import { useEffect, useRef, useState } from "react";
+import { type Ref, useCallback, useImperativeHandle, useRef, useState } from "react";
 
 // Cloudflare Turnstile's widget, rendered by its script once the page is in the browser.
 
@@ -50,43 +50,53 @@ export type TurnstileWidgetProps = {
   siteKey: string;
   /** A token once the check passes, and `undefined` when it expires or fails. */
   onToken: (token: string | undefined) => void;
-  /** Starts the check again when it changes: a token is good for one submission only. */
-  resetKey: number;
+  ref?: Ref<TurnstileWidgetHandle>;
 };
 
-export function TurnstileWidget({ siteKey, onToken, resetKey }: TurnstileWidgetProps) {
-  const container = useRef<HTMLDivElement>(null);
+export type TurnstileWidgetHandle = { reset: () => void };
+
+export function TurnstileWidget({ siteKey, onToken, ref }: TurnstileWidgetProps) {
   const widgetId = useRef<string | undefined>(undefined);
   const latestOnToken = useCallbackRef(onToken);
   const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    loadTurnstile().then(
-      (turnstile) => {
-        if (cancelled || !container.current) return;
-        widgetId.current = turnstile.render(container.current, {
-          sitekey: siteKey,
-          language: "ja",
-          callback: (token) => latestOnToken(token),
-          "expired-callback": () => latestOnToken(undefined),
-          "error-callback": () => latestOnToken(undefined),
-        });
-      },
-      () => {
-        if (!cancelled) setFailed(true);
-      },
-    );
-    return () => {
-      cancelled = true;
-      if (widgetId.current !== undefined) window.turnstile?.remove(widgetId.current);
-      widgetId.current = undefined;
-    };
-  }, [siteKey, latestOnToken]);
+  const container = useCallback(
+    (element: HTMLDivElement | null) => {
+      if (!element) return;
+      let cancelled = false;
+      loadTurnstile().then(
+        (turnstile) => {
+          if (cancelled) return;
+          widgetId.current = turnstile.render(element, {
+            sitekey: siteKey,
+            language: "ja",
+            callback: (token) => latestOnToken(token),
+            "expired-callback": () => latestOnToken(undefined),
+            "error-callback": () => latestOnToken(undefined),
+          });
+        },
+        () => {
+          if (!cancelled) setFailed(true);
+        },
+      );
+      return () => {
+        cancelled = true;
+        if (widgetId.current !== undefined) window.turnstile?.remove(widgetId.current);
+        widgetId.current = undefined;
+      };
+    },
+    [siteKey, latestOnToken],
+  );
 
-  useEffect(() => {
-    if (resetKey > 0 && widgetId.current !== undefined) window.turnstile?.reset(widgetId.current);
-  }, [resetKey]);
+  useImperativeHandle(
+    ref,
+    () => ({
+      reset: () => {
+        if (widgetId.current !== undefined) window.turnstile?.reset(widgetId.current);
+      },
+    }),
+    [],
+  );
 
   return (
     <Box>

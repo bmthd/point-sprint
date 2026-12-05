@@ -3,7 +3,7 @@ import { type Plan, deepEqual } from "@workspaces/domain";
 import { planAtom } from "#/state/derived.ts";
 import { useAtomValue } from "jotai";
 
-import { Box, Flex, Card, List, Text, Tooltip, VisuallyHidden } from "@workspaces/ui";
+import { Box, Flex, Card, List, Text, Tooltip, VisuallyHidden, mergeRefs } from "@workspaces/ui";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 import { OrderAddRow } from "./order-add-row.tsx";
 import { orderBadges, withMonthSeparators } from "./order-months.tsx";
@@ -52,10 +52,11 @@ export function OrderTable({
   const { askDelete, askReset, dialog } = useOrderConfirm(planId, heading, orders.length);
   const [announcement, setAnnouncement] = useState("");
   const listRef = useRef<HTMLOListElement>(null);
-  const startDrag = useOrderDrag({ listRef, orders });
+  const { start: startDrag, rowMoved, listRef: dragRef } = useOrderDrag({ listRef });
+  const mergedListRef = useMemo(() => mergeRefs(listRef, dragRef), [listRef, dragRef]);
   const focusAfterMoveRef = useRef<string | null>(null);
   const announce = (message: string) => setAnnouncement(message);
-  const context = { startDrag, focusAfterMoveRef, announce, handleHintId, holdHintId };
+  const context = { startDrag, rowMoved, focusAfterMoveRef, announce, handleHintId, holdHintId };
 
   const badges = orderBadges(orders);
 
@@ -115,7 +116,7 @@ export function OrderTable({
           ) : null}
         </Box>
         <List.Root
-          ref={listRef}
+          ref={mergedListRef}
           as="ol"
           aria-labelledby={headingId}
           gap="0"

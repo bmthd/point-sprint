@@ -1,3 +1,4 @@
+import { useSpuLossNotice } from "#/routes/(plan)/-spu-loss-notice.tsx";
 import { useNavigate } from "@tanstack/react-router";
 import { Button, Card, Heading, Modal, Separator, Switch, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -28,10 +29,15 @@ export function PlanManagement({ planId }: { planId: string }) {
 function PlanHoldSwitch({ planId }: { planId: string }) {
   const onHold = useAtomValue(selectAtom(planAtom(planId), isOnHold));
   const toggle = useSetAtom(togglePlanHoldAtom);
+  const checkSpuLoss = useSpuLossNotice(planId);
   const save = useSaveSettingsChange(planId);
   return (
     <>
-      <Switch colorScheme="primary" checked={onHold} onChange={() => save(toggle({ planId }))}>
+      <Switch
+        colorScheme="primary"
+        checked={onHold}
+        onChange={() => save(checkSpuLoss(() => toggle({ planId })))}
+      >
         このプランを保留にする
       </Switch>
       <Text fontSize="xs" color="fg.muted">
