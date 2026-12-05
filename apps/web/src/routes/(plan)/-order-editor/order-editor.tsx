@@ -6,7 +6,18 @@ import { selectAtom } from "jotai/utils";
 
 import { Field as FormField, reset, useField, useForm } from "@formisch/react";
 import { hasOrderTagCampaign, type Order, type Plan, deepEqual } from "@workspaces/domain";
-import { Grid, Flex, Button, Drawer, IconButton, Modal, Switch, Text, XIcon } from "@workspaces/ui";
+import {
+  Grid,
+  Flex,
+  Button,
+  Drawer,
+  IconButton,
+  Modal,
+  PlusIcon,
+  Switch,
+  Text,
+  XIcon,
+} from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import {
   type ReactNode,
@@ -22,7 +33,12 @@ import { orderAtom, planAtom } from "#/state/derived.ts";
 import { shopsAtom } from "#/state/query-atoms.ts";
 import { useSingleFlight } from "#/use-single-flight.ts";
 import { CampaignCheck, OrderPart } from "#/routes/(plan)/-order-fields.tsx";
-import { CampaignChip, useSaveOrderDraft } from "#/routes/(plan)/-order-shared.tsx";
+import {
+  CampaignChip,
+  ClearButton,
+  useClearWithUndo,
+  useSaveOrderDraft,
+} from "#/routes/(plan)/-order-shared.tsx";
 import {
   type OrderFormInput,
   OrderFormSchema,
@@ -228,16 +244,20 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
     await run(async () => {
       // Not saved, what was typed stays in the fields so it can be saved again.
       if (!(await saveDraft(draftOf(output, shops, original), !original))) return;
-      onClose();
+      close();
     });
   };
 
   /** Empties a new order's fields, keeping the way it is entered. */
-  const clear = () => {
+  const cleared = useClearWithUndo(form, () => {
     reset(form, { initialInput: emptyInput(period) });
     // Leaving the URL field would look up the URL it still showed.
     autofill.reset();
     focusFirst(mode);
+  });
+  const close = () => {
+    cleared.dismiss();
+    onClose();
   };
 
   if (!plan) return null;
@@ -256,7 +276,7 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
   const header = (
     <parts.Header display="flex" alignItems="center" justifyContent="space-between">
       <parts.Title as="h2">{title}</parts.Title>
-      <IconButton aria-label="閉じる" onClick={onClose} icon={<XIcon />} variant="ghost" />
+      <IconButton aria-label="閉じる" onClick={close} icon={<XIcon />} variant="ghost" />
     </parts.Header>
   );
 
@@ -315,12 +335,15 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
           </Text>
         ) : null}
         <Flex gap="2" alignSelf="stretch">
-          {original ? null : (
-            <Button type="button" variant="outline" size="lg" flex="none" onClick={clear}>
-              クリア
-            </Button>
-          )}
-          <Button type="submit" form={formId} colorScheme="primary" size="lg" flex="1">
+          {original ? null : <ClearButton flex="none" onClick={cleared.clear} />}
+          <Button
+            type="submit"
+            form={formId}
+            colorScheme="primary"
+            size="lg"
+            flex="1"
+            startIcon={original ? undefined : <PlusIcon />}
+          >
             {original ? "保存する" : "追加する"}
           </Button>
         </Flex>

@@ -342,7 +342,7 @@ test("「追加する」 in the add row's conditions makes the order", async () 
   await expect.element(newName()).toHaveValue("");
 });
 
-test("「クリア」 in the add row's conditions empties the row without making the order", async () => {
+test("「クリア」 in the add row's conditions empties the row without making the order, and can be undone", async () => {
   await renderWith(makePlan([baseBenefit], [order(0)]));
   await newName().fill("ハンドタオル");
   await newAmount().fill("880");
@@ -355,6 +355,11 @@ test("「クリア」 in the add row's conditions empties the row without making
   await expect
     .element(page.getByRole("button", { name: "新しい注文の条件" }))
     .toHaveAttribute("aria-expanded", "true");
+  expect((await stored())?.length).toBe(1);
+
+  await page.getByRole("button", { name: "元に戻す" }).click();
+  await expect.element(newName()).toHaveValue("ハンドタオル");
+  await expect.element(newAmount()).toHaveValue("880");
   expect((await stored())?.length).toBe(1);
 });
 

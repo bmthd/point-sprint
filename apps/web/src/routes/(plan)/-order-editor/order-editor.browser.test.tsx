@@ -148,7 +148,7 @@ test("adds an order and closes", async () => {
   await expect.element(screen.getByRole("button", { name: "注文を追加" })).toHaveFocus();
 });
 
-test("clear empties the inputs without adding the order", async () => {
+test("clear empties the inputs without adding the order, and can be undone", async () => {
   const screen = await renderWith();
   const sheet = await openAdd(screen);
   await fillOrder(sheet, { shop: "ショップ4", amount: "3300", name: "洗濯洗剤" });
@@ -160,6 +160,14 @@ test("clear empties the inputs without adding the order", async () => {
   await expect.element(sheet.getByRole("textbox", { name: /^商品名/ })).toHaveValue("");
   await expect.element(shopField(sheet)).toHaveValue("");
   expect(await stored()).toHaveLength(4);
+
+  // A press meant for 「追加する」 can be taken back.
+  await screen.getByRole("button", { name: "元に戻す" }).click();
+  await expect.element(amountOf(sheet)).toHaveValue("3300");
+  await expect.element(sheet.getByRole("textbox", { name: /^商品名/ })).toHaveValue("洗濯洗剤");
+  await expect.element(shopField(sheet)).toHaveValue("ショップ4");
+  await sheet.getByRole("button", { name: "クリア" }).click();
+  await expect.element(amountOf(sheet)).toHaveValue("");
 
   await fillOrder(sheet, { shop: "ショップ5", amount: "1200" });
   await sheet.getByRole("button", { name: "追加する" }).click();

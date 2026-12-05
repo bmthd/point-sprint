@@ -5,7 +5,16 @@
 
 import { useForm } from "@formisch/react";
 import type { Order, Plan } from "@workspaces/domain";
-import { Button, Card, Flex, Heading, IconButton, XIcon } from "@workspaces/ui";
+import {
+  Button,
+  Card,
+  EraserIcon,
+  Flex,
+  Heading,
+  IconButton,
+  PlusIcon,
+  XIcon,
+} from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { CapFlows } from "#/routes/(plan)/-cap-flows.tsx";
@@ -77,11 +86,16 @@ function OrderEditorSheet({
       <Card.Footer>
         <Flex gap="2" flex="1">
           {original ? null : (
-            <Button variant="outline" size="lg" flex="none">
+            <Button variant="outline" size="lg" flex="none" startIcon={<EraserIcon />}>
               クリア
             </Button>
           )}
-          <Button colorScheme="primary" size="lg" flex="1">
+          <Button
+            colorScheme="primary"
+            size="lg"
+            flex="1"
+            startIcon={original ? undefined : <PlusIcon />}
+          >
             {original ? "保存する" : "追加する"}
           </Button>
         </Flex>

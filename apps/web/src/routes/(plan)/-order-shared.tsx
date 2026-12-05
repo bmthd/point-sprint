@@ -11,13 +11,26 @@ import {
   type CalculationResult,
   orderPoints,
 } from "@workspaces/domain";
-import { Badge, Button, Heading, Modal, Tag, Text, dataAttr, useDisclosure } from "@workspaces/ui";
+import { getInput, reset } from "@formisch/react";
+import {
+  Badge,
+  Button,
+  EraserIcon,
+  Heading,
+  Modal,
+  Tag,
+  Text,
+  dataAttr,
+  useDisclosure,
+  useNotice,
+} from "@workspaces/ui";
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { selectAtom } from "jotai/utils";
-import { type ReactNode, type RefObject, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
 import { orderAtom, shopAtom } from "#/state/derived.ts";
 import { clearOrdersAtom, removeOrderAtom, saveOrderDraftAtom } from "#/state/plan-operations.ts";
 import type { OrderDraft } from "./-order-form.ts";
+import type { OrderForm } from "./-order-form-store.ts";
 
 // What the phone's order cards and the desktop's order list have in common.
 
@@ -185,6 +198,56 @@ export function useSaveOrderDraft(planId: string, setFailed: (failed: boolean) =
       return false;
     }
   };
+}
+
+/**
+ * 「クリア」 for a new order's fields: `clear` empties them, and a notice offers 「元に戻す」 for a
+ * while, so a press meant for 「追加する」 beside it loses nothing. `dismiss` takes the notice away
+ * once the fields are gone, as the order is added or the sheet is closed.
+ */
+export function useClearWithUndo(form: OrderForm, clear: () => void) {
+  const notice = useNotice({ duration: 6000, closeStrategy: "button" });
+  const id = useId();
+  return {
+    clear: () => {
+      const typed = getInput(form);
+      clear();
+      notice.close(id);
+      notice({
+        id,
+        title: "入力をクリアしました",
+        description: (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              notice.close(id);
+              reset(form, { initialInput: typed });
+            }}
+          >
+            元に戻す
+          </Button>
+        ),
+      });
+    },
+    dismiss: () => notice.close(id),
+  };
+}
+
+/** 「クリア」 beside 「追加する」. */
+export function ClearButton({
+  onClick,
+  ...props
+}: {
+  onClick: () => void;
+  flex?: string;
+  minW?: string;
+}) {
+  return (
+    <Button variant="outline" size="lg" startIcon={<EraserIcon />} onClick={onClick} {...props}>
+      クリア
+    </Button>
+  );
 }
 
 export function taxRateLabel(rate: number) {
