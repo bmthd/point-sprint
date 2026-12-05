@@ -206,7 +206,6 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
   const saveDraft = useSaveOrderDraft(planId, setFailed);
   const run = useSingleFlight();
   const formId = useId();
-  const keepOpenId = useId();
   // The fields start from the order as it was when the editor opened.
   const [initialInput] = useState<OrderFormInput>(() =>
     original ? inputOf(original, shops) : emptyInput(period),
@@ -225,19 +224,20 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
   const parts = layout === "sheet" ? Drawer : Modal;
   const title = original ? "注文を編集" : "注文を追加";
 
-  const save = async (output: OrderFormOutput, keepOpen: boolean) => {
+  const save = async (output: OrderFormOutput) => {
     await run(async () => {
       // Not saved, what was typed stays in the fields so it can be saved again.
       if (!(await saveDraft(draftOf(output, shops, original), !original))) return;
-      if (keepOpen) {
-        reset(form, { initialInput: emptyInput(period) });
-        focusFirst(mode);
-        // Leaving the URL field would look up the URL it still showed.
-        autofill.reset();
-      } else {
-        onClose();
-      }
+      onClose();
     });
+  };
+
+  /** Empties a new order's fields, keeping the way it is entered. */
+  const clear = () => {
+    reset(form, { initialInput: emptyInput(period) });
+    // Leaving the URL field would look up the URL it still showed.
+    autofill.reset();
+    focusFirst(mode);
   };
 
   if (!plan) return null;
@@ -265,13 +265,7 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
       {/* The header drags the sheet down, as the drag bar does. */}
       {layout === "sheet" ? <Drawer.DragTrigger>{header}</Drawer.DragTrigger> : header}
       <parts.Body ref={attachOwner} alignItems="stretch">
-        <Form
-          of={form}
-          id={formId}
-          onSubmit={(output, event) =>
-            save(output, (event.nativeEvent as SubmitEvent).submitter?.id === keepOpenId)
-          }
-        >
+        <Form of={form} id={formId} onSubmit={save}>
           <Flex direction="column" gap="3.5">
             {original ? null : (
               <EntryModeSwitch
@@ -322,15 +316,8 @@ function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: 
         ) : null}
         <Flex gap="2" alignSelf="stretch">
           {original ? null : (
-            <Button
-              id={keepOpenId}
-              type="submit"
-              form={formId}
-              variant="outline"
-              size="lg"
-              flex="1"
-            >
-              続けて追加
+            <Button type="button" variant="outline" size="lg" flex="none" onClick={clear}>
+              クリア
             </Button>
           )}
           <Button type="submit" form={formId} colorScheme="primary" size="lg" flex="1">

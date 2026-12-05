@@ -143,6 +143,14 @@ export function OrderAddRow({
       if (next === "next") nameRef.current?.focus();
     });
 
+  /** Empties the row and what its conditions hold, which stay open. */
+  const clear = () => {
+    reset(form, { initialInput: emptyInput(plan.period) });
+    // Leaving the URL field would look up the URL it still showed.
+    autofill.reset();
+    nameRef.current?.focus();
+  };
+
   const typedAmount = () => {
     const input = getInput(form, { path: AMOUNT_PATH });
     return typeof input === "string" && input.trim() !== "";
@@ -266,7 +274,10 @@ export function OrderAddRow({
             <CapFlows planId={plan.id} form={form} />
           </Box>
           {/* Where an opened order has 「複製」 and 「削除」. */}
-          <Flex justify="flex-end">
+          <Flex justify="flex-end" gap="2">
+            <Button variant="outline" size="lg" minW={ACTION_BUTTON_WIDTH} onClick={clear}>
+              クリア
+            </Button>
             <Button
               colorScheme="primary"
               size="lg"

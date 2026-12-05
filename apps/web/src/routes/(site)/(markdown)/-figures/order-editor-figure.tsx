@@ -77,8 +77,8 @@ function OrderEditorSheet({
       <Card.Footer>
         <Flex gap="2" flex="1">
           {original ? null : (
-            <Button variant="outline" size="lg" flex="1">
-              続けて追加
+            <Button variant="outline" size="lg" flex="none">
+              クリア
             </Button>
           )}
           <Button colorScheme="primary" size="lg" flex="1">
