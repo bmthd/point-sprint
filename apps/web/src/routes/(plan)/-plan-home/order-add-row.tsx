@@ -13,6 +13,7 @@ import {
   Input,
   Kbd,
   List,
+  PlusIcon,
   Text,
   ariaAttr,
   isApple,
@@ -48,8 +49,10 @@ import {
   useOrderAutofill,
 } from "#/routes/(plan)/-order-form-store.ts";
 import {
+  ClearButton,
   orderSaveFailedAtom,
   revealBottom,
+  useClearWithUndo,
   useSaveOrderDraft,
 } from "#/routes/(plan)/-order-shared.tsx";
 import { useEnterUrl } from "#/routes/(plan)/-order-entry.tsx";
@@ -133,6 +136,7 @@ export function OrderAddRow({
       // Not saved, the typed order stays in the row so it can be made again.
       if (!draft || !(await saveDraft(draft, true))) return;
       const orderId = draft.order.id;
+      cleared.dismiss();
       const keepOpen = open && next !== "next";
       reset(form, { initialInput: emptyInput(plan.period) });
       // Leaving the URL field would look up the URL it still showed.
@@ -142,6 +146,14 @@ export function OrderAddRow({
       if (keepOpen) setOpenOrderId(orderId);
       if (next === "next") nameRef.current?.focus();
     });
+
+  /** Empties the row and what its conditions hold, which stay open. */
+  const cleared = useClearWithUndo(form, () => {
+    reset(form, { initialInput: emptyInput(plan.period) });
+    // Leaving the URL field would look up the URL it still showed.
+    autofill.reset();
+    nameRef.current?.focus();
+  });
 
   const typedAmount = () => {
     const input = getInput(form, { path: AMOUNT_PATH });
@@ -266,11 +278,13 @@ export function OrderAddRow({
             <CapFlows planId={plan.id} form={form} />
           </Box>
           {/* Where an opened order has 「複製」 and 「削除」. */}
-          <Flex justify="flex-end">
+          <Flex justify="flex-end" gap="2">
+            <ClearButton minW={ACTION_BUTTON_WIDTH} onClick={cleared.clear} />
             <Button
               colorScheme="primary"
               size="lg"
               minW={ACTION_BUTTON_WIDTH}
+              startIcon={<PlusIcon />}
               onClick={() => void add("next")}
             >
               追加する

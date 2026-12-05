@@ -79,15 +79,16 @@ test("adds unnamed orders without adding shop choices", async () => {
   const screen = await renderWith();
   const sheet = await openAdd(screen);
   await fillOrder(sheet, { amount: "3300", name: "洗濯洗剤" });
-  await sheet.getByRole("button", { name: "続けて追加" }).click();
+  await sheet.getByRole("button", { name: "追加する" }).click();
   await expect.poll(async () => (await stored()).length).toBe(5);
   const first = (await stored()).at(-1);
   if (!first) throw new Error("missing order");
   expect(first.shopId).toBeUndefined();
   expect(await repository().shops.list()).toHaveLength(shops.length);
-  await expect.element(shopField(sheet)).toHaveValue("");
-  await fillOrder(sheet, { amount: "1500", name: "コーヒー豆" });
-  await sheet.getByRole("button", { name: "追加する" }).click();
+  const second = await openAdd(screen);
+  await expect.element(shopField(second)).toHaveValue("");
+  await fillOrder(second, { amount: "1500", name: "コーヒー豆" });
+  await second.getByRole("button", { name: "追加する" }).click();
   await expect.poll(async () => (await stored()).length).toBe(6);
   expect((await stored()).at(-1)?.shopId).toBeUndefined();
   expect(await repository().shops.list()).toHaveLength(shops.length);
@@ -147,24 +148,32 @@ test("adds an order and closes", async () => {
   await expect.element(screen.getByRole("button", { name: "注文を追加" })).toHaveFocus();
 });
 
-test("continue adding keeps the sheet open and clears the inputs", async () => {
+test("clear empties the inputs without adding the order, and can be undone", async () => {
   const screen = await renderWith();
   const sheet = await openAdd(screen);
   await fillOrder(sheet, { shop: "ショップ4", amount: "3300", name: "洗濯洗剤" });
-  await sheet.getByRole("button", { name: "続けて追加" }).click();
+  await sheet.getByRole("button", { name: "クリア" }).click();
 
-  await expect.poll(async () => (await stored()).length).toBe(5);
   await expect.element(sheet).toBeVisible();
   await expect.element(amountOf(sheet)).toHaveValue("");
   await expect.element(amountOf(sheet)).not.toHaveFocus();
   await expect.element(sheet.getByRole("textbox", { name: /^商品名/ })).toHaveValue("");
   await expect.element(shopField(sheet)).toHaveValue("");
+  expect(await stored()).toHaveLength(4);
+
+  // A press meant for 「追加する」 can be taken back.
+  await screen.getByRole("button", { name: "元に戻す" }).click();
+  await expect.element(amountOf(sheet)).toHaveValue("3300");
+  await expect.element(sheet.getByRole("textbox", { name: /^商品名/ })).toHaveValue("洗濯洗剤");
+  await expect.element(shopField(sheet)).toHaveValue("ショップ4");
+  await sheet.getByRole("button", { name: "クリア" }).click();
+  await expect.element(amountOf(sheet)).toHaveValue("");
 
   await fillOrder(sheet, { shop: "ショップ5", amount: "1200" });
   await sheet.getByRole("button", { name: "追加する" }).click();
   await expect
     .poll(async () => (await stored()).map((saved) => saved.shopId).slice(4))
-    .toEqual([shopId(4), shopId(5)]);
+    .toEqual([shopId(5)]);
 });
 
 test("invalid price is not saved", async () => {
@@ -184,7 +193,7 @@ test("invalid price is not saved", async () => {
 
   await enterShop(sheet, "");
   await amountOf(sheet).fill("");
-  await sheet.getByRole("button", { name: "続けて追加" }).click();
+  await sheet.getByRole("button", { name: "追加する" }).click();
   await expect.element(sheet.getByText("金額を入れてください")).toBeVisible();
   // The first field with an error on screen takes the focus.
   await expect.element(amountOf(sheet)).toHaveFocus();
@@ -498,7 +507,7 @@ test("editing an order from its card saves the changes", async () => {
   await expect.element(amountOf(sheet)).toHaveValue("11000");
   await expect.element(amountOf(sheet)).not.toHaveFocus();
   await expect.element(shopField(sheet)).toHaveValue("ショップ1");
-  await expect.element(sheet.getByRole("button", { name: "続けて追加" })).not.toBeInTheDocument();
+  await expect.element(sheet.getByRole("button", { name: "クリア" })).not.toBeInTheDocument();
   // Editing the order does not add a shop: the order's own figures only.
   await expect.element(preview()).toMatchTextContent("この注文単体で 600P（税抜 ¥10,000 × 6%）");
 
@@ -740,7 +749,7 @@ for (const [width, cap, expected] of [
     const status = sheet.getByRole("status", { name: "ポイントの目安" });
     await expect.element(status).toMatchTextContent(`プラン合計 +${expected}P`);
     if (cap === 7000) await expect.element(status).toMatchTextContent("ほかの注文 +90P");
-    await sheet.getByRole("button", { name: "続けて追加" }).click();
+    await sheet.getByRole("button", { name: "追加する" }).click();
     await expect
       .poll(async () => {
         const saved = await repository().plans.get(PLAN);
