@@ -24,14 +24,14 @@ import {
   IconButton,
   Text,
   useBoolean,
-  mergeRefs,
+  useMergeRefs,
   PlusIcon,
   XIcon,
 } from "@workspaces/ui";
 import { selectAtom } from "jotai/utils";
 
 import { useAtomValue, useSetAtom } from "jotai";
-import { type ReactNode, useId, useMemo, useRef } from "react";
+import { type ReactNode, useId, useRef } from "react";
 import * as v from "valibot";
 import { grouped, rateText, yen } from "#/ui/format.ts";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
@@ -103,7 +103,7 @@ function SpendTiersCard({ planId, benefitId }: { planId: string; benefitId: stri
     !!plan && !!benefit && isEventBenefit(plan, benefit),
     on,
   );
-  const cardRef = useMemo(() => mergeRefs(sectionRef, eventRequest), [sectionRef, eventRequest]);
+  const cardRef = useMergeRefs(sectionRef, eventRequest);
   if (!plan || benefit?.kind !== "spend-tiers") return null;
   return (
     <Card.Root

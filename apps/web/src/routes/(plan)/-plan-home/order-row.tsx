@@ -32,7 +32,7 @@ import {
   runKeyAction,
   useCallbackRef,
   GripVerticalIcon,
-  mergeRefs,
+  useMergeRefs,
 } from "@workspaces/ui";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import {
@@ -351,10 +351,7 @@ function LoadedRow(props: OrderRowProps & { order: Order }) {
     [index, rowMoved, orderId, focusAfterMoveRef],
   );
   const attachOwner = autofill.attachOwner;
-  const rowRef = useMemo(
-    () => mergeRefs(itemRef, attachOwner, subscriptionRef),
-    [itemRef, attachOwner, subscriptionRef],
-  );
+  const rowRef = useMergeRefs(itemRef, attachOwner, subscriptionRef);
 
   const held = order.onHold;
   const simple = isSimpleOrder(order);
