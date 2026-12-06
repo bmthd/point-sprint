@@ -21,3 +21,6 @@ peerDependencyRules:
     - vitest
   allowedVersions:
     vitest: "*"
+minimumReleaseAgeExclude:
+  - "@yamada-ui/react@2.3.5"
+  - "@yamada-ui/utils@2.4.1"

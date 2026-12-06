@@ -19,6 +19,7 @@ import {
   isApple,
   isComposing,
   mergeRefs,
+  useMergeRefs,
 } from "@workspaces/ui";
 import { atom, useAtom, useSetAtom } from "jotai";
 import {
@@ -28,7 +29,6 @@ import {
   type PointerEvent,
   type RefObject,
   useId,
-  useMemo,
   useRef,
   useState,
 } from "react";
@@ -115,7 +115,7 @@ export function OrderAddRow({
   const toggleRef = useRef<HTMLButtonElement>(null);
   const itemRef = useRef<HTMLLIElement>(null);
   const attachOwner = autofill.attachOwner;
-  const rowRef = useMemo(() => mergeRefs(itemRef, attachOwner), [itemRef, attachOwner]);
+  const rowRef = useMergeRefs(itemRef, attachOwner);
   /** Set by Tab in the amount: the ⌄ it moves to opens the row's conditions. */
   const openOnToggleFocus = useRef(false);
   const nameId = useId();

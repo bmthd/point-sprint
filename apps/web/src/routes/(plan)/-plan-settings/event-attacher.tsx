@@ -19,10 +19,10 @@ import {
   NativeSelect,
   Text,
   useBoolean,
-  mergeRefs,
+  useMergeRefs,
 } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import { planAtom } from "#/state/derived.ts";
 import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
@@ -105,7 +105,7 @@ export function PlanEventCard({ planId }: { planId: string }) {
   const sectionRef = useRef<HTMLElement>(null);
   const panelId = useId();
   const eventRequest = useEventChangeRequest(planId, plan?.officialEventId !== undefined, on);
-  const cardRef = useMemo(() => mergeRefs(sectionRef, eventRequest), [sectionRef, eventRequest]);
+  const cardRef = useMergeRefs(sectionRef, eventRequest);
   if (!plan) return null;
   const attached = plan.officialEventId !== undefined;
   const title = attached

@@ -71,7 +71,7 @@ function normalize(selector: string) {
 
 /**
  * Each selector Yamada UI has a pseudo prop for, and the prop. The `focus-within` ones are left
- * out: in 2.3.3 they read `&:not(:focus-within, ...)`, the opposite of their names.
+ * out: from 2.3.3 through 2.3.5 they read `&:not(:focus-within, ...)`, the opposite of their names.
  */
 const pseudoProps = new Map<string, string>();
 for (const [name, selector] of Object.entries(conditions)) {
