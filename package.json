@@ -11,7 +11,7 @@
     "check:all": "vp run lint && vp run fmt:check && vp run type:check && vp run spell:check && vp run test"
   },
   "devDependencies": {
-    "@dotenvx/dotenvx": "2.33.0",
+    "@dotenvx/dotenvx": "2.38.2",
     "cspell": "10.3.6",
     "typescript": "7.0.2",
     "vite-plus": "catalog:"
