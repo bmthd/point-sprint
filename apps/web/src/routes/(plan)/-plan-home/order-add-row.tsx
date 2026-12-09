@@ -4,7 +4,6 @@
 
 import type { Plan } from "@workspaces/domain";
 import { getInput, reset, setErrors, useField, useForm, validate } from "@formisch/react";
-import { ClientOnly } from "@tanstack/react-router";
 import {
   Box,
   Button,
@@ -16,7 +15,6 @@ import {
   PlusIcon,
   Text,
   ariaAttr,
-  isApple,
   isComposing,
   mergeRefs,
   useMergeRefs,
@@ -81,9 +79,9 @@ type Next = "next" | "stay";
 /**
  * The empty row at the end of the desktop table, where a new order is typed: its name and amount
  * in the same inputs that float over an order's row, already open. It becomes an order once its
- * amount is left, or ⌘ (Ctrl) + Enter is pressed in it; then the focus carries on in that order
- * where it went, and the row is empty again under it. Its ⌄ opens the order's conditions before
- * it is made; they stay open on the order it becomes, unless ⌘ + Enter moves on to the next one.
+ * amount is left, or Enter is pressed in it; then the focus carries on in that order where it
+ * went, and the row is empty again under it. Its ⌄ opens the order's conditions before it is
+ * made; they stay open on the order it becomes, unless Enter moves on to the next one.
  */
 export function OrderAddRow({
   plan,
@@ -180,8 +178,9 @@ export function OrderAddRow({
       });
     }
     if (event.key !== "Enter") return;
+    // The Enter that ends an IME conversion returned above.
     event.preventDefault();
-    if (event.metaKey || event.ctrlKey) void add("next");
+    void add("next");
   };
 
   const onPasteUrl = (url: string) => {
@@ -299,7 +298,7 @@ export function OrderAddRow({
 type RowInputProps = {
   form: OrderForm;
   id: string;
-  /** The id of the error said where ⌘ + Enter is. */
+  /** The id of the error said where the Enter hint is. */
   errorId: string;
   onPasteUrl: (url: string) => void;
 };
@@ -355,7 +354,7 @@ function AmountInput({
   return (
     <Input
       {...amount.props}
-      // Typed again, the error gives way to the ⌘ + Enter hint: the form is never submitted,
+      // Typed again, the error gives way to the Enter hint: the form is never submitted,
       // so Formisch would not check the field again as it is typed.
       onChange={(event: ChangeEvent<HTMLInputElement>) => {
         amount.props.onChange(event);
@@ -378,7 +377,7 @@ function AmountInput({
 }
 
 /**
- * A value the order cannot be made with, said where ⌘ + Enter is, in place of it: under the
+ * A value the order cannot be made with, said where the Enter hint is, in place of it: under the
  * inputs the table would cut it off. It reads only the two fields' errors.
  */
 function ErrorOrHint({ form, id }: { form: OrderForm; id: string }) {
@@ -401,27 +400,18 @@ function ErrorOrHint({ form, id }: { form: OrderForm; id: string }) {
   ) : (
     <Text
       as="span"
-      justifySelf="end"
+      justifySelf="center"
       fontSize="2xs"
       color="fg.muted"
       whiteSpace="nowrap"
       display="flex"
-      flexDirection="column"
       alignItems="center"
-      gap="0.5"
+      gap="1"
       lineHeight="short"
     >
-      {/* The 「+」 sits on the keys' middle, not on their baseline. ⌘ is a square key. */}
-      <Flex as="span" align="center" gap="1">
-        <Kbd fontSize="2xs" h="5.5" minW="5.5" px="1" justifyContent="center">
-          {/* Ahead of time, as the help's figure draws the row, ⌘ until the browser says which. */}
-          <ClientOnly fallback="⌘">{isApple() ? "⌘" : "Ctrl"}</ClientOnly>
-        </Kbd>
-        +
-        <Kbd fontSize="2xs" h="5.5" px="1">
-          Enter
-        </Kbd>
-      </Flex>
+      <Kbd fontSize="2xs" h="5.5" px="1">
+        Enter
+      </Kbd>
       <span>で追加</span>
     </Text>
   );
