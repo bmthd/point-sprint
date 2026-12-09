@@ -261,7 +261,7 @@ test("fits the narrowest width it is shown at without horizontal scroll", async 
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 });
 
-test("the add row becomes an order by ⌘ + Enter in its amount, and moves on to the next one", async () => {
+test("the add row becomes an order by Enter in its amount, and moves on to the next one", async () => {
   // The new order is dated today, so today is in the plan's period (10/4 to 10/9) for it to count.
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-10-05T03:00:00Z"));
@@ -277,10 +277,16 @@ test("the add row becomes an order by ⌘ + Enter in its amount, and moves on to
   await userEvent.keyboard("フェイスタオル{Enter}");
   await expect.element(newAmount()).toHaveFocus();
   await userEvent.keyboard("11,000");
-  // Enter alone does not make it.
-  await userEvent.keyboard("{Enter}");
+  // The Enter that ends an IME conversion does not make it.
+  newAmount()
+    .element()
+    .dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true }),
+    );
+  await new Promise((resolve) => setTimeout(resolve, 50));
   expect((await stored())?.length).toBe(1);
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await expect.element(newAmount()).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
 
   await expect.poll(async () => (await stored())?.length).toBe(2);
   expect((await stored())?.[1]).toMatchObject({
@@ -376,7 +382,7 @@ test("Tab from the add row's amount to its ⌄ opens its conditions without maki
   expect((await stored())?.length).toBe(1);
 });
 
-test("conditions opened before the order is made stay open on it, but not after ⌘ + Enter", async () => {
+test("conditions opened before the order is made stay open on it, but not after Enter", async () => {
   const screen = await renderWith(makePlan([baseBenefit], [order(0)]));
   await expect.element(rows()).toHaveLength(1);
 
@@ -394,7 +400,7 @@ test("conditions opened before the order is made stay open on it, but not after 
   await openNewOrder(screen);
   await enterShop(newOrderRow(), "ショップ5");
   await newAmount().fill("4,400");
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
   await expect.poll(async () => (await stored())?.length).toBe(3);
   await expect
     .element(screen.getByRole("button", { name: "ショップ5の注文の詳細と編集" }))
@@ -407,7 +413,7 @@ test("an invalid amount shows its error and saves nothing", async () => {
   await expect.element(rows()).toHaveLength(1);
 
   await newAmount().fill("abc");
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
 
   await expect.element(page.getByText("金額は0以上の整数で入れてください")).toBeVisible();
   await expect.element(newAmount()).toHaveAttribute("aria-invalid", "true");
@@ -425,7 +431,7 @@ test("an error under one field leaves the other fields of its row in place", asy
     .getByRole("spinbutton", { name: /^独自倍率/ })
     .fill("0.5");
   await newAmount().fill("1,000");
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
   await expect
     .element(screen.getByText("ショップ独自倍率は1以上の数で入れてください"))
     .toBeVisible();
@@ -443,7 +449,7 @@ test("a failed save keeps the add row's input", async () => {
   };
 
   await newAmount().fill("3300");
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
 
   await expect
     .element(page.getByText("変更を保存できませんでした。もう一度お試しください。"))
@@ -527,10 +533,10 @@ test("the name and amount are edited on the closed row", async () => {
   expect((await stored())?.[0]?.lineItems[0]?.unitPrice).toBe(22000);
 });
 
-test("an amount the add row cannot take is said in place of the ⌘ + Enter hint", async () => {
+test("an amount the add row cannot take is said in place of the Enter hint", async () => {
   await renderWith(makePlan([baseBenefit], [order(0)]));
   await newName().click();
-  await userEvent.keyboard("バスタオル{Enter}abc{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("バスタオル{Enter}abc{Enter}");
 
   expect((await stored())?.length).toBe(1);
   await expect
@@ -856,7 +862,7 @@ test("the add row makes an order with a quantity, a coupon and a second item", a
   await second.getByRole("textbox", { name: "金額（税込）" }).fill("2,000");
   await newName().fill("フェイスタオル");
   await newAmount().fill("1,000");
-  await userEvent.keyboard("{Control>}{Enter}{/Control}");
+  await userEvent.keyboard("{Enter}");
 
   await expect.poll(async () => (await stored())?.length).toBe(2);
   expect((await stored())?.[1]?.lineItems).toMatchObject([
