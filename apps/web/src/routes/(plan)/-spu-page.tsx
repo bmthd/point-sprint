@@ -50,12 +50,29 @@ function BackToCommon() {
 }
 
 /**
- * Where 「戻る」 goes from a page opened from a plan: back to its settings when opened from them
- * (back in history, so they keep their scroll), otherwise to the plan.
+ * Where 「戻る」 goes from a page opened from a plan: back to its settings or its board when opened
+ * from them (back in history, so they keep their scroll), otherwise to the plan.
  */
-function useBackToPlan(from: { planId: string; settings?: boolean } | undefined, planName: string) {
+function useBackToPlan(
+  from: { planId: string; settings?: boolean; board?: boolean } | undefined,
+  planName: string,
+) {
   const router = useRouter();
   const canGoBack = useCanGoBack();
+  if (from?.board) {
+    return {
+      label: "作戦ボードに戻る",
+      link: {
+        to: "/board",
+        search: { id: from.planId },
+        onClick: (event: MouseEvent) => {
+          if (!canGoBack) return;
+          event.preventDefault();
+          router.history.back();
+        },
+      },
+    } as const;
+  }
   if (from?.settings) {
     return {
       label: "プランの設定に戻る",
