@@ -24,8 +24,8 @@ import { optionalGrouped } from "#/ui/format.ts";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
 import { CommitDatePicker } from "#/routes/(plan)/-date-picker-field.tsx";
 
-import { planAtom } from "#/state/derived.ts";
-import { updateBenefitAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { imageUrl } from "#/routes/(plan)/-order-shared.tsx";
 import { SPECS } from "./campaign-form.ts";
 import { useSaveSettingsChange } from "./settings-shared.ts";
@@ -109,9 +109,9 @@ export function CampaignEditor({
   template: CampaignTemplate;
   onDelete: () => void;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const benefit = useAtomValue(selectAtom(planAtom(planId), benefitById(benefitId), deepEqual));
-  const updateBenefit = useSetAtom(updateBenefitAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const benefit = useAtomValue(selectAtom(derived.plan(planId), benefitById(benefitId), deepEqual));
+  const updateBenefit = useSetAtom(planOperations.updateBenefit);
   const save = useSaveSettingsChange(planId);
   if (!plan || !benefit) return null;
   const spec = SPECS[template.id] ?? {};

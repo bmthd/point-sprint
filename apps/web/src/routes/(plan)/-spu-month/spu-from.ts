@@ -1,6 +1,6 @@
 import { atom } from "jotai";
 import { accountIdOf } from "@workspaces/domain";
-import { accountSettingsAtom, planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -38,8 +38,8 @@ export function spuPageFromPlan(
 export const spuPageFromPlanAtom = atom(
   null,
   (get, _set, planId: string, month: string, fromSettings?: boolean) => {
-    const plan = get(planAtom(planId));
-    const settings = get(accountSettingsAtom);
+    const plan = get(derived.plan(planId));
+    const settings = get(derived.accountSettings);
     const account = settings.enabled && plan ? accountIdOf(plan, settings) : undefined;
     return spuPageFromPlan(planId, month, account, fromSettings);
   },

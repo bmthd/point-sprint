@@ -4,8 +4,8 @@ import { type ReactNode, useEffect } from "react";
 import { beforeEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { cleanup, render } from "vitest-browser-react";
 import { page, userEvent } from "vite-plus/test/browser";
-import { updateOrderAtom } from "#/state/plan-operations.ts";
-import { plansQueryAtom, shopsQueryAtom } from "#/state/query-atoms.ts";
+import * as planOperations from "#/state/plan-operations.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import {
   DATE_PICKER_FIELD,
@@ -967,9 +967,9 @@ test("editing one order does not re-render the other rows", async () => {
   let updateOrder: ((order: Order) => Promise<unknown>) | undefined;
 
   function Loaded() {
-    const plans = useAtomValue(plansQueryAtom);
-    const loadedShops = useAtomValue(shopsQueryAtom);
-    const update = useSetAtom(updateOrderAtom);
+    const plans = useAtomValue(queries.plansQuery);
+    const loadedShops = useAtomValue(queries.shopsQuery);
+    const update = useSetAtom(planOperations.updateOrder);
     useEffect(() => {
       updateOrder = (next) => update({ planId: PLAN, order: next });
     }, [update]);

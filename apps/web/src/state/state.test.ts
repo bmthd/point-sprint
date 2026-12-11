@@ -19,33 +19,11 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createIndexedDbRepository } from "#/storage/indexed-db-repository.ts";
 import { createMemoryRepository } from "#/storage/memory-repository.ts";
 import type { Repository } from "#/storage/repository.ts";
-import {
-  calculatedPlanAtom,
-  calculationAtom,
-  orderAtom,
-  orderPointsAtom,
-  planAtom,
-  planResultAtom,
-} from "./derived.ts";
-import {
-  changeShop,
-  replacePlan,
-  replaceShop,
-  runDeletePlanAtom,
-  saveProfileAtom,
-  savePlanAtom,
-  saveShopAtom,
-  saveSpuMonthAtom,
-} from "./mutations.ts";
-import {
-  addOrderAtom,
-  copyOrderAtom,
-  saveOrderDraftAtom,
-  togglePlanHoldAtom,
-  updateOrderAtom,
-} from "./plan-operations.ts";
+import * as derived from "./derived.ts";
+import * as mutations from "./mutations.ts";
+import * as planOperations from "./plan-operations.ts";
 import { queryKeys } from "./queries.ts";
-import { plansAtom, profileAtom, shopsAtom, spuMonthsAtom } from "./query-atoms.ts";
+import * as queries from "./query-atoms.ts";
 import { repositoryAtom } from "./repository.ts";
 
 const now = "2026-10-05T00:00:00.000Z";
@@ -101,15 +79,15 @@ function setup(repository: Repository = createMemoryRepository({ plans: [plan], 
   store.set(queryClientAtom, new QueryClient());
   store.set(repositoryAtom, repository);
   unsubscribes.push(
-    store.sub(plansAtom, () => {}),
-    store.sub(shopsAtom, () => {}),
+    store.sub(queries.plans, () => {}),
+    store.sub(queries.shops, () => {}),
   );
   return store;
 }
 
 type Store = ReturnType<typeof setup>;
 
-const loaded = (store: Store) => vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(1));
+const loaded = (store: Store) => vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(1));
 
 /**
  * Wraps the memory repository so that `plans.update` waits for the test to settle it, and so that
@@ -151,8 +129,10 @@ test("savePlan updates the cache before the repository resolves", async () => {
   const store = setup(repository);
   await loaded(store);
 
-  const saved = store.get(savePlanAtom).mutateAsync(replacePlan({ ...plan, name: "renamed" }));
-  await vi.waitFor(() => expect(store.get(plansAtom)[0]?.name).toBe("renamed"));
+  const saved = store
+    .get(mutations.savePlan)
+    .mutateAsync(mutations.replacePlan({ ...plan, name: "renamed" }));
+  await vi.waitFor(() => expect(store.get(queries.plans)[0]?.name).toBe("renamed"));
   expect(pending).toHaveLength(1);
   expect(await repository.plans.get(PLAN)).toMatchObject({ name: "plan" });
 
@@ -171,7 +151,9 @@ test("failed save rolls back", async () => {
   const store = setup(repository);
   await loaded(store);
 
-  const saved = store.get(savePlanAtom).mutateAsync(replacePlan({ ...plan, name: "renamed" }));
+  const saved = store
+    .get(mutations.savePlan)
+    .mutateAsync(mutations.replacePlan({ ...plan, name: "renamed" }));
   await vi.waitFor(() => expect(cachedPlan(store)?.name).toBe("renamed"));
   hangLists();
   pending[0]?.reject(new Error("disk full"));
@@ -191,8 +173,14 @@ test("a failed operation is left out while an overlapping one is kept", async ()
   const priceOf = (p: Plan | undefined, orderId: string) =>
     p?.orders.find((o) => o.id === orderId)?.lineItems[0]?.unitPrice;
 
-  const first = store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_A, 3000) });
-  const second = store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_B, 5000) });
+  const first = store.set(planOperations.updateOrder, {
+    planId: PLAN,
+    order: order(ORDER_A, 3000),
+  });
+  const second = store.set(planOperations.updateOrder, {
+    planId: PLAN,
+    order: order(ORDER_B, 5000),
+  });
   await vi.waitFor(() => expect(priceOf(cachedPlan(store), ORDER_B)).toBe(5000));
   expect(priceOf(cachedPlan(store), ORDER_A)).toBe(3000);
   expect(pending).toHaveLength(1);
@@ -215,7 +203,7 @@ const NEW_SHOP = "a0000000-0000-4000-8000-000000000002";
 const newShop: Shop = { ...shop, id: NEW_SHOP, name: "新しいショップ" };
 const newShopDraft = (id: string) => ({
   order: order(id, 3000, NEW_SHOP),
-  shopChange: replaceShop(newShop),
+  shopChange: mutations.replaceShop(newShop),
 });
 
 test("an order is saved with its new shop", async () => {
@@ -223,10 +211,16 @@ test("an order is saved with its new shop", async () => {
   const store = setup(repository);
   await loaded(store);
 
-  await store.set(saveOrderDraftAtom, { planId: PLAN, draft: newShopDraft(ORDER_B), isNew: true });
+  await store.set(planOperations.saveOrderDraft, {
+    planId: PLAN,
+    draft: newShopDraft(ORDER_B),
+    isNew: true,
+  });
   expect((await repository.shops.list()).map((s) => s.id)).toEqual([SHOP, NEW_SHOP]);
   expect((await repository.plans.get(PLAN))?.orders.map((o) => o.id)).toEqual([ORDER_A, ORDER_B]);
-  await vi.waitFor(() => expect(store.get(shopsAtom).map((s) => s.id)).toEqual([SHOP, NEW_SHOP]));
+  await vi.waitFor(() =>
+    expect(store.get(queries.shops).map((s) => s.id)).toEqual([SHOP, NEW_SHOP]),
+  );
 });
 
 test("an order that fails to save leaves no new shop behind", async () => {
@@ -236,18 +230,18 @@ test("an order that fails to save leaves no new shop behind", async () => {
   const store = setup(repository);
   await loaded(store);
 
-  const saved = store.set(saveOrderDraftAtom, {
+  const saved = store.set(planOperations.saveOrderDraft, {
     planId: PLAN,
     draft: newShopDraft(ORDER_B),
     isNew: true,
   });
-  await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(2));
+  await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(2));
   hangLists();
   pending[0]?.reject(new Error("disk full"));
   await expect(saved).rejects.toThrow("disk full");
   expect(await repository.shops.list()).toEqual([shop]);
   expect(cachedPlan(store)?.orders.map((o) => o.id)).toEqual([ORDER_A]);
-  await vi.waitFor(() => expect(store.get(shopsAtom).map((s) => s.id)).toEqual([SHOP]));
+  await vi.waitFor(() => expect(store.get(queries.shops).map((s) => s.id)).toEqual([SHOP]));
 });
 
 test("an edit of an order removed meanwhile saves neither the order nor its new shop", async () => {
@@ -255,14 +249,14 @@ test("an edit of an order removed meanwhile saves neither the order nor its new 
   const store = setup(repository);
   await loaded(store);
 
-  const saved = store.set(saveOrderDraftAtom, {
+  const saved = store.set(planOperations.saveOrderDraft, {
     planId: PLAN,
     draft: newShopDraft(ORDER_B),
     isNew: false,
   });
   await expect(saved).rejects.toThrow(ORDER_B);
   expect(await repository.shops.list()).toEqual([shop]);
-  await vi.waitFor(() => expect(store.get(shopsAtom).map((s) => s.id)).toEqual([SHOP]));
+  await vi.waitFor(() => expect(store.get(queries.shops).map((s) => s.id)).toEqual([SHOP]));
 });
 
 test("order atom keeps identity when another order changes", async () => {
@@ -273,17 +267,17 @@ test("order atom keeps identity when another order changes", async () => {
     }),
   );
   await loaded(store);
-  const orderB = orderAtom({ planId: PLAN, orderId: ORDER_B });
-  expect(orderAtom({ planId: PLAN, orderId: ORDER_B })).toBe(orderB);
+  const orderB = derived.order({ planId: PLAN, orderId: ORDER_B });
+  expect(derived.order({ planId: PLAN, orderId: ORDER_B })).toBe(orderB);
   unsubscribes.push(store.sub(orderB, () => {}));
   const before = store.get(orderB);
   expect(before?.id).toBe(ORDER_B);
 
-  await store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_A, 3000) });
+  await store.set(planOperations.updateOrder, { planId: PLAN, order: order(ORDER_A, 3000) });
   await vi.waitFor(() =>
-    expect(store.get(orderAtom({ planId: PLAN, orderId: ORDER_A }))?.lineItems[0]?.unitPrice).toBe(
-      3000,
-    ),
+    expect(
+      store.get(derived.order({ planId: PLAN, orderId: ORDER_A }))?.lineItems[0]?.unitPrice,
+    ).toBe(3000),
   );
   expect(store.get(orderB)).toBe(before);
 });
@@ -292,10 +286,10 @@ test("calculation reflects saved orders", async () => {
   const store = setup();
   await loaded(store);
   // The shop's +1倍 and 通常ポイント, which every plan has.
-  await vi.waitFor(() => expect(store.get(calculationAtom).get(PLAN)?.total).toBe(20));
+  await vi.waitFor(() => expect(store.get(derived.calculation).get(PLAN)?.total).toBe(20));
 
-  await store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_A, 3000) });
-  await vi.waitFor(() => expect(store.get(calculationAtom).get(PLAN)?.total).toBe(60));
+  await store.set(planOperations.updateOrder, { planId: PLAN, order: order(ORDER_A, 3000) });
+  await vi.waitFor(() => expect(store.get(derived.calculation).get(PLAN)?.total).toBe(60));
 });
 
 test("order points atom keeps identity when another order changes", async () => {
@@ -306,9 +300,9 @@ test("order points atom keeps identity when another order changes", async () => 
     }),
   );
   await loaded(store);
-  const pointsA = orderPointsAtom({ planId: PLAN, orderId: ORDER_A });
-  const pointsB = orderPointsAtom({ planId: PLAN, orderId: ORDER_B });
-  expect(orderPointsAtom({ planId: PLAN, orderId: ORDER_A })).toBe(pointsA);
+  const pointsA = derived.orderPoints({ planId: PLAN, orderId: ORDER_A });
+  const pointsB = derived.orderPoints({ planId: PLAN, orderId: ORDER_B });
+  expect(derived.orderPoints({ planId: PLAN, orderId: ORDER_A })).toBe(pointsA);
   unsubscribes.push(
     store.sub(pointsA, () => {}),
     store.sub(pointsB, () => {}),
@@ -318,7 +312,7 @@ test("order points atom keeps identity when another order changes", async () => 
   expect(before.total).toBe(20);
   expect(before.rows).toHaveLength(2);
 
-  await store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_B, 5000) });
+  await store.set(planOperations.updateOrder, { planId: PLAN, order: order(ORDER_B, 5000) });
   await vi.waitFor(() => expect(store.get(pointsB).total).toBe(100));
   expect(store.get(pointsA)).toBe(before);
 });
@@ -326,19 +320,19 @@ test("order points atom keeps identity when another order changes", async () => 
 test("the parts of another plan's calculation keep identity when a plan changes", async () => {
   const other: Plan = { ...plan, id: OTHER_PLAN, name: "other" };
   const store = setup(createMemoryRepository({ plans: [plan, other], shops: [shop] }));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
-  const calculated = calculatedPlanAtom(OTHER_PLAN);
-  const result = planResultAtom(OTHER_PLAN);
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
+  const calculated = derived.calculatedPlan(OTHER_PLAN);
+  const result = derived.planResult(OTHER_PLAN);
   unsubscribes.push(
     store.sub(calculated, () => {}),
     store.sub(result, () => {}),
-    store.sub(calculationAtom, () => {}),
+    store.sub(derived.calculation, () => {}),
   );
   await vi.waitFor(() => expect(store.get(result)?.total).toBe(20));
   const before = { plan: store.get(calculated), result: store.get(result) };
 
-  await store.set(updateOrderAtom, { planId: PLAN, order: order(ORDER_A, 3000) });
-  await vi.waitFor(() => expect(store.get(calculationAtom).get(PLAN)?.total).toBe(60));
+  await store.set(planOperations.updateOrder, { planId: PLAN, order: order(ORDER_A, 3000) });
+  await vi.waitFor(() => expect(store.get(derived.calculation).get(PLAN)?.total).toBe(60));
   expect(store.get(calculated)).toBe(before.plan);
   // The result changes, since its cap usage covers every plan's caps, but its own parts do not.
   expect(store.get(result)).not.toBe(before.result);
@@ -349,23 +343,25 @@ test("the parts of another plan's calculation keep identity when a plan changes"
 test("deleting a plan removes its atoms from the families", async () => {
   const other: Plan = { ...plan, id: OTHER_PLAN, name: "other" };
   const store = setup(createMemoryRepository({ plans: [plan, other], shops: [shop] }));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
   // Read without subscribing to the deleted plan's atoms: its components are gone once it is.
-  store.get(orderPointsAtom({ planId: PLAN, orderId: ORDER_A }));
-  unsubscribes.push(store.sub(orderPointsAtom({ planId: OTHER_PLAN, orderId: ORDER_A }), () => {}));
+  store.get(derived.orderPoints({ planId: PLAN, orderId: ORDER_A }));
+  unsubscribes.push(
+    store.sub(derived.orderPoints({ planId: OTHER_PLAN, orderId: ORDER_A }), () => {}),
+  );
 
-  const homeFamilies = [planAtom, calculatedPlanAtom, planResultAtom];
+  const homeFamilies = [derived.plan, derived.calculatedPlan, derived.planResult];
   for (const family of homeFamilies) {
     family(PLAN);
     family(OTHER_PLAN);
   }
 
-  store.set(runDeletePlanAtom, PLAN);
-  await vi.waitFor(() => expect([...planAtom.getParams()]).toEqual([OTHER_PLAN]));
-  expect(store.get(plansAtom).map((p) => p.id)).toEqual([OTHER_PLAN]);
-  expect([...orderAtom.getParams()]).toEqual([{ planId: OTHER_PLAN, orderId: ORDER_A }]);
-  expect([...orderPointsAtom.getParams()]).toEqual([{ planId: OTHER_PLAN, orderId: ORDER_A }]);
-  expect([...planResultAtom.getParams()]).toEqual([OTHER_PLAN]);
+  store.set(mutations.runDeletePlan, PLAN);
+  await vi.waitFor(() => expect([...derived.plan.getParams()]).toEqual([OTHER_PLAN]));
+  expect(store.get(queries.plans).map((p) => p.id)).toEqual([OTHER_PLAN]);
+  expect([...derived.order.getParams()]).toEqual([{ planId: OTHER_PLAN, orderId: ORDER_A }]);
+  expect([...derived.orderPoints.getParams()]).toEqual([{ planId: OTHER_PLAN, orderId: ORDER_A }]);
+  expect([...derived.planResult.getParams()]).toEqual([OTHER_PLAN]);
   for (const family of homeFamilies) {
     expect([...family.getParams()]).not.toContain(PLAN);
     expect([...family.getParams()]).toContain(OTHER_PLAN);
@@ -382,7 +378,7 @@ test("copy inserts the order right after the original", async () => {
   const store = setup(repository);
   await loaded(store);
 
-  const copied = store.set(copyOrderAtom, { planId: PLAN, orderId: ORDER_A });
+  const copied = store.set(planOperations.copyOrder, { planId: PLAN, orderId: ORDER_A });
   await vi.waitFor(() => expect(cachedPlan(store)?.orders).toHaveLength(3));
   const ids = (cachedPlan(store)?.orders ?? []).map((o) => o.id);
   expect(ids[0]).toBe(ORDER_A);
@@ -411,13 +407,13 @@ test("a failed shop change is left out while an overlapping one is kept", async 
   const { held, pending } = heldShopUpdates(base);
   const store = setup({ ...base, shops: { ...base.shops, update: held } });
   await loaded(store);
-  await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(1));
+  await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(1));
 
-  const save = store.get(saveShopAtom).mutateAsync;
-  const first = save(changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
-  const second = save(changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })));
-  await vi.waitFor(() => expect(store.get(shopsAtom)[0]?.tags).toEqual(["39shop"]));
-  expect(store.get(shopsAtom)[0]?.name).toBe("renamed");
+  const save = store.get(mutations.saveShop).mutateAsync;
+  const first = save(mutations.changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
+  const second = save(mutations.changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })));
+  await vi.waitFor(() => expect(store.get(queries.shops)[0]?.tags).toEqual(["39shop"]));
+  expect(store.get(queries.shops)[0]?.name).toBe("renamed");
 
   pending[0]?.reject(new Error("disk full"));
   await expect(first).rejects.toThrow("disk full");
@@ -426,7 +422,7 @@ test("a failed shop change is left out while an overlapping one is kept", async 
   await second;
   expect(await base.shops.list()).toMatchObject([{ name: "ショップ", tags: ["39shop"] }]);
   await vi.waitFor(() =>
-    expect(store.get(shopsAtom)).toMatchObject([{ name: "ショップ", tags: ["39shop"] }]),
+    expect(store.get(queries.shops)).toMatchObject([{ name: "ショップ", tags: ["39shop"] }]),
   );
 });
 
@@ -436,14 +432,14 @@ test("a failed profile change is left out while an overlapping one is kept", asy
   const base = createMemoryRepository({ plans: [plan], shops: [shop], profile });
   const { held, pending } = heldPuts(base.profile.put);
   const store = setup({ ...base, profile: { ...base.profile, put: held } });
-  unsubscribes.push(store.sub(profileAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(profileAtom).updatedAt).toBe(now));
+  unsubscribes.push(store.sub(queries.profile, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.profile).updatedAt).toBe(now));
 
-  const save = store.get(saveProfileAtom).mutateAsync;
+  const save = store.get(mutations.saveProfile).mutateAsync;
   const first = save({ change: (current) => ({ ...current, multiAccount: true }) });
   const second = save({ change: (current) => ({ ...current, accounts: renamed }) });
-  await vi.waitFor(() => expect(store.get(profileAtom).accounts).toEqual(renamed));
-  expect(store.get(profileAtom).multiAccount).toBe(true);
+  await vi.waitFor(() => expect(store.get(queries.profile).accounts).toEqual(renamed));
+  expect(store.get(queries.profile).multiAccount).toBe(true);
 
   pending[0]?.reject(new Error("disk full"));
   await expect(first).rejects.toThrow("disk full");
@@ -453,8 +449,8 @@ test("a failed profile change is left out while an overlapping one is kept", asy
   const stored = await base.profile.get();
   expect(stored?.multiAccount).toBeUndefined();
   expect(stored?.accounts).toEqual(renamed);
-  await vi.waitFor(() => expect(store.get(profileAtom).multiAccount).toBeUndefined());
-  expect(store.get(profileAtom).accounts).toEqual(renamed);
+  await vi.waitFor(() => expect(store.get(queries.profile).multiAccount).toBeUndefined());
+  expect(store.get(queries.profile).accounts).toEqual(renamed);
 });
 
 test("caps are shared per account once accounts are told apart", async () => {
@@ -481,13 +477,13 @@ test("caps are shared per account once accounts are told apart", async () => {
     orders: [order(ORDER_B, 1000)],
   };
   const store = setup(createMemoryRepository({ plans: [first, second], shops: [shop] }));
-  unsubscribes.push(store.sub(profileAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  unsubscribes.push(store.sub(queries.profile, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
   const bonusTotals = () =>
     [PLAN, OTHER].map(
       (id) =>
         store
-          .get(calculationAtom)
+          .get(derived.calculation)
           .get(id)
           ?.benefitTotals.find((total) => total.benefitId === bonus.id)?.cappedPoints,
     );
@@ -497,13 +493,13 @@ test("caps are shared per account once accounts are told apart", async () => {
   await vi.waitFor(() => expect(sum()).toBe(15));
 
   const accounts = [defaultAccount(), { id: SUB, name: "サブ" }];
-  await store.get(saveProfileAtom).mutateAsync({
+  await store.get(mutations.saveProfile).mutateAsync({
     change: (current) => ({ ...current, multiAccount: true, accounts }),
   });
   await vi.waitFor(() => expect(bonusTotals()).toEqual([10, 10]));
 
   // A deleted account's plans are calculated as the default account's.
-  await store.get(saveProfileAtom).mutateAsync({
+  await store.get(mutations.saveProfile).mutateAsync({
     change: (current) => ({ ...current, accounts: [defaultAccount()] }),
   });
   await vi.waitFor(() => expect(sum()).toBe(15));
@@ -530,7 +526,7 @@ const booksOrder = (id: string): Order => ({
 });
 const booksPoints = (store: Store, planId: string) =>
   store
-    .get(calculationAtom)
+    .get(derived.calculation)
     .get(planId)
     ?.benefitTotals.find((total) => total.benefitId === BOOKS_SPU_ID)?.cappedPoints;
 
@@ -538,11 +534,11 @@ test("the month's SPU is shared by every plan of the month", async () => {
   const other: Plan = { ...plan, id: OTHER_PLAN, orders: [booksOrder(ORDER_B)] };
   const first: Plan = { ...plan, orders: [booksOrder(ORDER_A)] };
   const store = setup(createMemoryRepository({ plans: [first, other], shops: [shop] }));
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
   expect(booksPoints(store, PLAN)).toBeUndefined();
 
-  await store.get(saveSpuMonthAtom).mutateAsync({
+  await store.get(mutations.saveSpuMonth).mutateAsync({
     accountId: DEFAULT_ACCOUNT_ID,
     month: "2026-10",
     change: (ids) => toggleSpu(ids, BOOKS_SPU_ID),
@@ -556,10 +552,10 @@ test("an order that achieves an SPU turns it on for its account's month", async 
   const other: Plan = { ...plan, id: OTHER_PLAN, orders: [] };
   const repository = createMemoryRepository({ plans: [plan, other], shops: [shop] });
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
 
-  await store.set(addOrderAtom, { planId: OTHER_PLAN, order: booksOrder(ORDER_B) });
+  await store.set(planOperations.addOrder, { planId: OTHER_PLAN, order: booksOrder(ORDER_B) });
 
   const months = await repository.spuMonths.list();
   expect(spuIdsIn(months, DEFAULT_ACCOUNT_ID, "2026-10").has(BOOKS_SPU_ID)).toBe(true);
@@ -572,12 +568,18 @@ test("an SPU is achieved by what is saved, not by an earlier operation that fail
     createMemoryRepository({ plans: [plan, other], shops: [shop] }),
   );
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
 
-  const first = store.set(addOrderAtom, { planId: OTHER_PLAN, order: booksOrder(ORDER_A) });
+  const first = store.set(planOperations.addOrder, {
+    planId: OTHER_PLAN,
+    order: booksOrder(ORDER_A),
+  });
   await vi.waitFor(() => expect(pending).toHaveLength(1));
-  const second = store.set(addOrderAtom, { planId: OTHER_PLAN, order: booksOrder(ORDER_B) });
+  const second = store.set(planOperations.addOrder, {
+    planId: OTHER_PLAN,
+    order: booksOrder(ORDER_B),
+  });
   pending[0]?.reject(new Error("disk full"));
   await expect(first).rejects.toThrow("disk full");
   await vi.waitFor(() => expect(pending).toHaveLength(2));
@@ -599,8 +601,8 @@ test("a held plan's SPU is on only in its own calculation", async () => {
   const other: Plan = { ...plan, id: OTHER_PLAN, orders: [order(ORDER_B, 1000)] };
   const repository = createMemoryRepository({ plans: [held, other], shops: [shop] });
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
-  await vi.waitFor(() => expect(store.get(plansAtom)).toHaveLength(2));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
+  await vi.waitFor(() => expect(store.get(queries.plans)).toHaveLength(2));
 
   await vi.waitFor(() => expect(booksPoints(store, PLAN)).toBe(15));
   expect(booksPoints(store, OTHER_PLAN)).toBeUndefined();
@@ -611,10 +613,10 @@ test("an order added to a held plan does not turn its SPU on", async () => {
   const held: Plan = { ...plan, onHold: true, orders: [] };
   const repository = createMemoryRepository({ plans: [held], shops: [shop] });
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
   await loaded(store);
 
-  await store.set(addOrderAtom, { planId: PLAN, order: booksOrder(ORDER_A) });
+  await store.set(planOperations.addOrder, { planId: PLAN, order: booksOrder(ORDER_A) });
 
   expect(await booksOn(repository)).toBe(false);
   await vi.waitFor(() => expect(booksPoints(store, PLAN)).toBe(15));
@@ -624,10 +626,10 @@ test("releasing a plan from hold turns on the SPU its orders achieve", async () 
   const held: Plan = { ...plan, onHold: true, orders: [booksOrder(ORDER_A)] };
   const repository = createMemoryRepository({ plans: [held], shops: [shop] });
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
   await loaded(store);
 
-  await store.set(togglePlanHoldAtom, { planId: PLAN });
+  await store.set(planOperations.togglePlanHold, { planId: PLAN });
 
   expect((await repository.plans.get(PLAN))?.onHold).toBeUndefined();
   expect(await booksOn(repository)).toBe(true);
@@ -637,15 +639,15 @@ test("holding a plan leaves the month's SPU as it is", async () => {
   const first: Plan = { ...plan, orders: [booksOrder(ORDER_A)] };
   const repository = createMemoryRepository({ plans: [first], shops: [shop] });
   const store = setup(repository);
-  unsubscribes.push(store.sub(spuMonthsAtom, () => {}));
+  unsubscribes.push(store.sub(queries.spuMonths, () => {}));
   await loaded(store);
-  await store.get(saveSpuMonthAtom).mutateAsync({
+  await store.get(mutations.saveSpuMonth).mutateAsync({
     accountId: DEFAULT_ACCOUNT_ID,
     month: "2026-10",
     change: (ids) => toggleSpu(ids, BOOKS_SPU_ID),
   });
 
-  await store.set(togglePlanHoldAtom, { planId: PLAN });
+  await store.set(planOperations.togglePlanHold, { planId: PLAN });
 
   expect((await repository.plans.get(PLAN))?.onHold).toBe(true);
   expect(await booksOn(repository)).toBe(true);
@@ -667,10 +669,10 @@ for (const kind of ["memory", "indexed-db"] as const) {
     const base = await seeded();
     const store = setup(base);
     await loaded(store);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(1));
+    await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(1));
     const before = await base.shops.list();
 
-    await store.set(saveOrderDraftAtom, {
+    await store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: { order: order(ORDER_A, 4000), shopChange: undefined },
       isNew: false,
@@ -685,13 +687,13 @@ for (const kind of ["memory", "indexed-db"] as const) {
     const { repository, pending } = controlled(base);
     const store = setup(repository);
     await loaded(store);
-    const first = store.set(saveOrderDraftAtom, {
+    const first = store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: newShopDraft(ORDER_B),
       isNew: true,
     });
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(2));
-    const second = store.set(saveOrderDraftAtom, {
+    await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(2));
+    const second = store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: { order: order(ORDER_A, 4000, NEW_SHOP), shopChange: undefined },
       isNew: false,
@@ -719,8 +721,8 @@ for (const kind of ["memory", "indexed-db"] as const) {
     const { repository, pending } = controlled(base);
     const store = setup(repository);
     await loaded(store);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(1));
-    const saved = store.set(saveOrderDraftAtom, {
+    await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(1));
+    const saved = store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: { order: order(ORDER_A, 4000), shopChange: undefined },
       isNew: false,
@@ -739,21 +741,21 @@ for (const kind of ["memory", "indexed-db"] as const) {
     const { repository, pending } = controlled(base);
     const store = setup(repository);
     await loaded(store);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(1));
+    await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(1));
     vi.setSystemTime("2026-10-06T00:00:00.000Z");
-    const savedOrder = store.set(saveOrderDraftAtom, {
+    const savedOrder = store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: {
         order: order(ORDER_A, 4000),
-        shopChange: changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })),
+        shopChange: mutations.changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })),
       },
       isNew: false,
     });
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     vi.setSystemTime("2026-10-07T00:00:00.000Z");
     await store
-      .get(saveShopAtom)
-      .mutateAsync(changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
+      .get(mutations.saveShop)
+      .mutateAsync(mutations.changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
     const sent = await base.sync.pending();
     const syncedShop = sent.find((row) => row.kind === "shop");
     expect(syncedShop).toBeDefined();
@@ -768,7 +770,7 @@ for (const kind of ["memory", "indexed-db"] as const) {
     expect(stored).toMatchObject([
       { name: "renamed", tags: ["39shop"], updatedAt: outgoing.updatedAt },
     ]);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toEqual(stored));
+    await vi.waitFor(() => expect(store.get(queries.shops)).toEqual(stored));
   });
 
   test(`${kind}: a held shop rename wins over an already synced order shop change`, async () => {
@@ -776,18 +778,18 @@ for (const kind of ["memory", "indexed-db"] as const) {
     const { held, pending } = heldShopUpdates(base);
     const store = setup({ ...base, shops: { ...base.shops, update: held } });
     await loaded(store);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toHaveLength(1));
+    await vi.waitFor(() => expect(store.get(queries.shops)).toHaveLength(1));
     vi.setSystemTime("2026-10-06T00:00:00.000Z");
     const renamed = store
-      .get(saveShopAtom)
-      .mutateAsync(changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
+      .get(mutations.saveShop)
+      .mutateAsync(mutations.changeShop(SHOP, (current) => ({ ...current, name: "renamed" })));
     await vi.waitFor(() => expect(pending).toHaveLength(1));
     vi.setSystemTime("2026-10-07T00:00:00.000Z");
-    await store.set(saveOrderDraftAtom, {
+    await store.set(planOperations.saveOrderDraft, {
       planId: PLAN,
       draft: {
         order: order(ORDER_A, 4000),
-        shopChange: changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })),
+        shopChange: mutations.changeShop(SHOP, (current) => ({ ...current, tags: ["39shop"] })),
       },
       isNew: false,
     });
@@ -796,7 +798,7 @@ for (const kind of ["memory", "indexed-db"] as const) {
     expect(syncedShop).toBeDefined();
     await base.sync.acknowledge(sent);
     expect(await base.sync.pending()).toEqual([]);
-    const optimisticTimestamp = store.get(shopsAtom)[0]?.updatedAt;
+    const optimisticTimestamp = store.get(queries.shops)[0]?.updatedAt;
     // Keep the clock at B's time: the stored timestamp must advance even within one millisecond.
     pending[0]?.resolve();
     await renamed;
@@ -808,7 +810,7 @@ for (const kind of ["memory", "indexed-db"] as const) {
     expect(wins(outgoing, syncedShop)).toBe(true);
     expect(outgoing.updatedAt).toBe(saved?.updatedAt);
     expect(saved?.updatedAt).not.toBe(optimisticTimestamp);
-    await vi.waitFor(() => expect(store.get(shopsAtom)).toEqual([saved]));
+    await vi.waitFor(() => expect(store.get(queries.shops)).toEqual([saved]));
     expect(await base.shops.list()).toMatchObject([{ name: "renamed", tags: ["39shop"] }]);
     expect(await base.sync.pending()).toEqual(
       expect.arrayContaining([

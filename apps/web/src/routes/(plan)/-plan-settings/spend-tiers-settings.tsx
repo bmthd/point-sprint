@@ -36,8 +36,8 @@ import * as v from "valibot";
 import { grouped, rateText, yen } from "#/ui/format.ts";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
 
-import { planAtom, planResultAtom } from "#/state/derived.ts";
-import { updateBenefitAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { ExpandChevronIcon } from "#/routes/(plan)/-expand-chevron-icon.tsx";
 import { CommitDatePicker } from "#/routes/(plan)/-date-picker-field.tsx";
 import { isAddedCampaign, isFixedCampaign } from "./campaign-toggles.tsx";
@@ -86,15 +86,15 @@ const spendTierIds = (plan: Plan | undefined) =>
   plan ? spendTiersOf(plan).map(({ id }) => id) : [];
 
 export function SpendTiersSettings({ planId }: { planId: string }) {
-  const benefitIds = useAtomValue(selectAtom(planAtom(planId), spendTierIds, deepEqual));
+  const benefitIds = useAtomValue(selectAtom(derived.plan(planId), spendTierIds, deepEqual));
   return benefitIds.map((benefitId) => (
     <SpendTiersCard key={benefitId} planId={planId} benefitId={benefitId} />
   ));
 }
 
 function SpendTiersCard({ planId, benefitId }: { planId: string; benefitId: string }) {
-  const plan = useAtomValue(selectAtom(planAtom(planId), benefitContext, deepEqual));
-  const benefit = useAtomValue(selectAtom(planAtom(planId), benefitById(benefitId), deepEqual));
+  const plan = useAtomValue(selectAtom(derived.plan(planId), benefitContext, deepEqual));
+  const benefit = useAtomValue(selectAtom(derived.plan(planId), benefitById(benefitId), deepEqual));
   const [open, { on, toggle }] = useBoolean();
   const sectionRef = useRef<HTMLElement>(null);
   const deletion = useDeleteCampaign(planId, sectionRef);
@@ -138,12 +138,12 @@ function SpendTiersEditor({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  const plan = useAtomValue(selectAtom(planAtom(planId), benefitContext, deepEqual));
-  const benefit = useAtomValue(selectAtom(planAtom(planId), benefitById(benefitId), deepEqual));
-  const updateBenefit = useSetAtom(updateBenefitAtom);
+  const plan = useAtomValue(selectAtom(derived.plan(planId), benefitContext, deepEqual));
+  const benefit = useAtomValue(selectAtom(derived.plan(planId), benefitById(benefitId), deepEqual));
+  const updateBenefit = useSetAtom(planOperations.updateBenefit);
   const save = useSaveSettingsChange(planId);
   const total = useAtomValue(
-    selectAtom(planResultAtom(planId), spendTotalById(benefitId), deepEqual),
+    selectAtom(derived.planResult(planId), spendTotalById(benefitId), deepEqual),
   );
   const panelId = useId();
   if (!plan || benefit?.kind !== "spend-tiers") return null;

@@ -1,6 +1,6 @@
 import { selectAtom } from "jotai/utils";
 import { type Plan, deepEqual } from "@workspaces/domain";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { useAtomValue } from "jotai";
 
 import { Box, Flex, Card, List, Text, Tooltip, VisuallyHidden, useMergeRefs } from "@workspaces/ui";
@@ -38,8 +38,8 @@ export function OrderTable({
   /** Opens a month's SPU from the month's separator, when the orders are of more than one month. */
   onSpu?: ((month: string) => void) | undefined;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const metadata = useAtomValue(selectAtom(planAtom(planId), orderMetadata, deepEqual));
+  const plan = useAtomValue(derived.plan(planId));
+  const metadata = useAtomValue(selectAtom(derived.plan(planId), orderMetadata, deepEqual));
   const orders = useMemo(
     () =>
       orderIds === undefined ? metadata : metadata.filter((order) => orderIds.includes(order.id)),

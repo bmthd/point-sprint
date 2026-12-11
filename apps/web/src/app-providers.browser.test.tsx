@@ -5,7 +5,7 @@ import { useAtomValue } from "jotai";
 import { afterEach, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 import { AppProviders } from "./app-providers.tsx";
-import { plansQueryAtom } from "./state/query-atoms.ts";
+import * as queries from "./state/query-atoms.ts";
 import { createIndexedDbRepository } from "./storage/indexed-db-repository.ts";
 
 afterEach(
@@ -18,7 +18,7 @@ afterEach(
 );
 
 function Plans() {
-  useAtomValue(plansQueryAtom);
+  useAtomValue(queries.plansQuery);
   return null;
 }
 

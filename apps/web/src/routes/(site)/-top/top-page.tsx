@@ -10,8 +10,8 @@ import {
 import { Box, Button, Flex, Modal, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useRef, useState, useTransition } from "react";
-import { replacePlan, runSavePlanAtom } from "#/state/mutations.ts";
-import { plansAtom, plansQueryAtom } from "#/state/query-atoms.ts";
+import * as mutations from "#/state/mutations.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { ShareSection } from "#/routes/-sidebar/share-section.tsx";
 import { tokyoToday } from "#/ui/dates.ts";
 import { officialEventsQueryAtom } from "#/routes/-official-events.ts";
@@ -51,16 +51,16 @@ export function TopPage({
   // reach it.
   const hydrated = useHydrated();
   const shownToday = hydrated ? today : renderedToday;
-  const savePlan = useSetAtom(runSavePlanAtom);
+  const savePlan = useSetAtom(mutations.runSavePlan);
   // The plan being made: the page stays and its button loads until the plan is saved and open.
   const [creating, startCreating] = useTransition();
   const [started, setStarted] = useState<{ event?: OfficialEvent; origin: Origin }>();
   // Where the plan that could not be saved was started, so the error shows next to that button.
   const [failed, setFailed] = useState<Origin>();
-  const plans = useAtomValue(plansAtom);
+  const plans = useAtomValue(queries.plans);
   // A plan is started only once the saved ones have been read: before that the list is empty, and
   // a plan whose name is taken would be made again without asking.
-  const { isSuccess: plansLoaded } = useAtomValue(plansQueryAtom);
+  const { isSuccess: plansLoaded } = useAtomValue(queries.plansQuery);
   const disabled = !hydrated || !plansLoaded || creating;
   const startedFrom = (origin: Origin) =>
     creating && started?.origin === origin ? started : undefined;
@@ -119,7 +119,7 @@ export function TopPage({
       const name = nameOf(event, date);
       try {
         await savePlan(
-          replacePlan(
+          mutations.replacePlan(
             createPlan({
               id,
               name,

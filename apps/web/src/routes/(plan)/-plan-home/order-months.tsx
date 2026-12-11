@@ -4,8 +4,8 @@ import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { rounded } from "#/ui/format.ts";
 
-import { accountSettingsAtom, planAtom } from "#/state/derived.ts";
-import { spuMonthsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { monthText } from "#/routes/(plan)/-warnings.tsx";
 import { spuMonthRate } from "#/routes/(plan)/-spu-month/spu-month-editor.tsx";
 
@@ -22,9 +22,9 @@ function MonthSeparator({
   month: string;
   onSpu: (month: string) => void;
 } & Parameters<typeof List.Item>[0]) {
-  const plan = useAtomValue(planAtom(planId));
-  const settings = useAtomValue(accountSettingsAtom);
-  const stored = useAtomValue(spuMonthsAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const settings = useAtomValue(derived.accountSettings);
+  const stored = useAtomValue(queries.spuMonths);
   if (!plan) return null;
   const rate = spuMonthRate(spuIdsIn(stored, accountIdOf(plan, settings), month));
   return (

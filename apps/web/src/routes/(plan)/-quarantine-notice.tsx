@@ -12,8 +12,8 @@ import {
   useDisclosure,
 } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
-import { deleteQuarantinedAtom } from "#/state/mutations.ts";
-import { quarantineQueryAtom, storageHealthQueryAtom } from "#/state/query-atoms.ts";
+import * as mutations from "#/state/mutations.ts";
+import * as queries from "#/state/query-atoms.ts";
 
 const storeLabels: Record<StoreName, string> = {
   plans: "プラン",
@@ -25,8 +25,8 @@ const storeLabels: Record<StoreName, string> = {
 };
 
 function QuarantinedRows() {
-  const { data: rows, isError } = useAtomValue(quarantineQueryAtom);
-  const { mutate: remove, isPending } = useAtomValue(deleteQuarantinedAtom);
+  const { data: rows, isError } = useAtomValue(queries.quarantineQuery);
+  const { mutate: remove, isPending } = useAtomValue(mutations.deleteQuarantined);
   if (isError) return <Text color="danger.fg">データを読み込めませんでした。</Text>;
   return (
     <VStack gap="md" alignItems="stretch">
@@ -72,9 +72,9 @@ function QuarantinedRows() {
 
 /** 「読み込めなかったデータが N 件あります」, with a way to see each row as JSON and remove it. */
 export function QuarantineNotice() {
-  const { data: storage } = useAtomValue(storageHealthQueryAtom);
+  const { data: storage } = useAtomValue(queries.storageHealthQuery);
   const { open, onOpen, onClose } = useDisclosure();
-  const { mutate: remove, isPending } = useAtomValue(deleteQuarantinedAtom);
+  const { mutate: remove, isPending } = useAtomValue(mutations.deleteQuarantined);
   const count = storage?.quarantined ?? 0;
   if (count === 0) return null;
   return (

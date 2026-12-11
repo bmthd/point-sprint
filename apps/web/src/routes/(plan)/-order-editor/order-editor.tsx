@@ -29,8 +29,8 @@ import {
   useState,
 } from "react";
 import { Form } from "#/routes/-form.tsx";
-import { orderAtom, planAtom } from "#/state/derived.ts";
-import { shopsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { useSingleFlight } from "#/use-single-flight.ts";
 import { CampaignCheck, OrderPart } from "#/routes/(plan)/-order-fields.tsx";
 import {
@@ -85,7 +85,7 @@ export function DraftPreview({
   planId: string;
   original?: Order;
 }) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const current = useFormInput(form);
   const key = JSON.stringify(current);
   // Calculating every plan again is the heavy part, so it may lag a keystroke behind.
@@ -215,9 +215,9 @@ type EditorProps = {
 
 /** The header, fields and buttons inside the sheet or the dialog. */
 function EditorContent({ period, planId, orderId, layout, amountRef, onClose }: EditorProps) {
-  const original = useAtomValue(orderAtom({ planId, orderId: orderId ?? "" }));
-  const plan = useAtomValue(planAtom(planId));
-  const shops = useAtomValue(shopsAtom);
+  const original = useAtomValue(derived.order({ planId, orderId: orderId ?? "" }));
+  const plan = useAtomValue(derived.plan(planId));
+  const shops = useAtomValue(queries.shops);
   const [failed, setFailed] = useState(false);
   const saveDraft = useSaveOrderDraft(planId, setFailed);
   const run = useSingleFlight();
@@ -367,8 +367,8 @@ export function OrderEditor({
   layout: "sheet" | "dialog";
   onClose: () => void;
 }) {
-  const period = useAtomValue(selectAtom(planAtom(planId), planPeriod, deepEqual));
-  const original = useAtomValue(orderAtom({ planId, orderId: target ?? "" }));
+  const period = useAtomValue(selectAtom(derived.plan(planId), planPeriod, deepEqual));
+  const original = useAtomValue(derived.order({ planId, orderId: target ?? "" }));
   const amountRef = useRef<HTMLInputElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const open = target === NEW_ORDER || original !== undefined;

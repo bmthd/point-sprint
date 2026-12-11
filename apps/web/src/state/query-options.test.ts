@@ -16,7 +16,7 @@ import {
   storageHealthQueryOptions,
 } from "./queries.ts";
 import type { Repository } from "#/storage/repository.ts";
-import { plansQueryAtom } from "./query-atoms.ts";
+import * as queries from "./query-atoms.ts";
 import { repositoryAtom } from "./repository.ts";
 import { officialEventsQueryOptions } from "#/routes/-official-events-query.ts";
 
@@ -30,7 +30,7 @@ test("reads repository data without subscribing and shares it with the query ato
     const store = createStore();
     store.set(queryClientAtom, client);
     store.set(repositoryAtom, repository);
-    expect(store.get(plansQueryAtom).data).toEqual([]);
+    expect(store.get(queries.plansQuery).data).toEqual([]);
     expect(await client.query(shopsQueryOptions({ repository }))).toEqual([]);
     expect(await client.query(spuMonthsQueryOptions({ repository }))).toEqual([]);
     expect(await client.query(noticeReadsQueryOptions({ repository }))).toEqual([]);

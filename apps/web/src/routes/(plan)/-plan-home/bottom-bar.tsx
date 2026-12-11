@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { planAtom, planResultAtom, bigOneMoreShopGainAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { useToday } from "#/routes/-use-today.ts";
 import { Box, Flex, Button, Text, PlusIcon } from "@workspaces/ui";
 import { grouped } from "#/ui/format.ts";
@@ -10,10 +10,10 @@ const now = () => new Date();
 
 /** The phone's bar fixed to the bottom of the screen: totals and the way to add an order. */
 export function BottomBar({ planId, onAdd }: { planId: string; onAdd: () => void }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
   const today = useToday(now);
-  const oneMoreShopGain = useAtomValue(bigOneMoreShopGainAtom({ planId, today }));
+  const oneMoreShopGain = useAtomValue(derived.bigOneMoreShopGain({ planId, today }));
   if (!plan || !result) return null;
   const amount = countedAmount(plan);
   return (

@@ -22,7 +22,7 @@ import {
 import { useAtomValue } from "jotai";
 import type { MouseEvent } from "react";
 
-import { accountSettingsAtom, planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { RouterButton, RouterIconButton } from "#/ui/router-link.tsx";
 import { useToday } from "#/routes/-use-today.ts";
 import { SpuMonthEditor, spuMonthText } from "./-spu-month/spu-month-editor.tsx";
@@ -78,10 +78,10 @@ function useBackToPlan(from: { planId: string; settings?: boolean } | undefined,
 
 function SpuScreen({ month, account }: { month: string; account: string | undefined }) {
   const navigate = useNavigate();
-  const settings = useAtomValue(accountSettingsAtom);
+  const settings = useAtomValue(derived.accountSettings);
   const today = useToday(now);
   const from = useLocation({ select: (location) => location.state.spuFrom });
-  const plan = useAtomValue(planAtom(from?.planId ?? ""));
+  const plan = useAtomValue(derived.plan(from?.planId ?? ""));
   const accountId =
     settings.enabled && settings.accounts.some((candidate) => candidate.id === account)
       ? (account ?? DEFAULT_ACCOUNT_ID)

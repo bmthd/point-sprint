@@ -14,7 +14,7 @@ import { useAtomValue } from "jotai";
 import { useState } from "react";
 import * as v from "valibot";
 
-import { accountSettingsAtom, planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { useToday } from "#/routes/-use-today.ts";
 import { settingsPanel } from "#/routes/(plan)/-plan-search.ts";
 import { SpuMonthEditor, spuMonthText } from "#/routes/(plan)/-spu-month/spu-month-editor.tsx";
@@ -68,8 +68,8 @@ export function SpuPanel({
   /** What the panel was opened from, which closing it goes back to: 「プランの設定」. */
   backTo?: string | undefined;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const settings = useAtomValue(accountSettingsAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const settings = useAtomValue(derived.accountSettings);
   const today = useToday(now);
   const months = plan ? spuMonthsOfPlan(plan) : [];
   // While the panel slides out, it keeps showing the month it was closed on.

@@ -4,9 +4,9 @@ import { Button, Card, Heading, Modal, Separator, Switch, Text } from "@workspac
 import { useAtomValue, useSetAtom } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { type Plan } from "@workspaces/domain";
-import { planAtom } from "#/state/derived.ts";
-import { runDeletePlanAtom } from "#/state/mutations.ts";
-import { togglePlanHoldAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { useSaveSettingsChange } from "./settings-shared.ts";
 
 /** 「プランの管理」, last in the settings: holding the plan, and deleting it. */
@@ -27,8 +27,8 @@ export function PlanManagement({ planId }: { planId: string }) {
 
 /** Holds the plan, or releases it: a held plan is left out of the other plans' calculation. */
 function PlanHoldSwitch({ planId }: { planId: string }) {
-  const onHold = useAtomValue(selectAtom(planAtom(planId), isOnHold));
-  const toggle = useSetAtom(togglePlanHoldAtom);
+  const onHold = useAtomValue(selectAtom(derived.plan(planId), isOnHold));
+  const toggle = useSetAtom(planOperations.togglePlanHold);
   const checkSpuLoss = useSpuLossNotice(planId);
   const save = useSaveSettingsChange(planId);
   return (
@@ -53,8 +53,8 @@ function PlanHoldSwitch({ planId }: { planId: string }) {
  * where the remaining plans are listed, before the plan leaves.
  */
 function DeletePlan({ planId }: { planId: string }) {
-  const name = useAtomValue(selectAtom(planAtom(planId), planName));
-  const deletePlan = useSetAtom(runDeletePlanAtom);
+  const name = useAtomValue(selectAtom(derived.plan(planId), planName));
+  const deletePlan = useSetAtom(mutations.runDeletePlan);
   const navigate = useNavigate();
   return (
     <>

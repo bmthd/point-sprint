@@ -1,5 +1,5 @@
 import { selectAtom } from "jotai/utils";
-import { plansAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import {
   type CapLine,
   type CapRow as Row,
@@ -28,7 +28,7 @@ import { segmentPressArea, taxRateLabel } from "#/routes/(plan)/-order-shared.ts
 
 /** Only the shared names subscribe to plans; changes to other fields leave the note alone. */
 function SharedPlans({ ids, table = false }: { ids: string[]; table?: boolean }) {
-  const names = useAtomValue(selectAtom(plansAtom, namesOfPlans(ids), deepEqual));
+  const names = useAtomValue(selectAtom(queries.plans, namesOfPlans(ids), deepEqual));
   if (names.length === 0) return null;
   const shared = `${names.join("・")}と共有`;
   return table ? (

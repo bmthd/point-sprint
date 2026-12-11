@@ -1,7 +1,7 @@
 import { Card, Flex, Heading, Separator, Text, VStack } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useCallback } from "react";
-import { markNoticesReadAtom } from "#/state/mutations.ts";
+import * as mutations from "#/state/mutations.ts";
 import { PageWithSidebar } from "#/routes/(site)/-page-with-sidebar.tsx";
 import { NoticeDate } from "#/routes/-notices/notice-date.tsx";
 import { ColumnHead } from "#/ui/column-head.tsx";
@@ -34,7 +34,7 @@ function NoticeArticle({ notice }: { notice: Notice }) {
  */
 export function NoticesPage({ notices = allNotices }: { notices?: readonly Notice[] }) {
   const sorted = newestFirst(notices);
-  const { mutate: markRead } = useAtomValue(markNoticesReadAtom);
+  const { mutate: markRead } = useAtomValue(mutations.markNoticesRead);
   const readRef = useCallback(
     (element: HTMLDivElement | null) => {
       if (!element) return;

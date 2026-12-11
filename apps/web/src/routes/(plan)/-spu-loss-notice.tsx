@@ -15,9 +15,10 @@ import { Button, Flex, Text, useNotice } from "@workspaces/ui";
 import { useSetAtom, useStore } from "jotai";
 import { grouped } from "#/ui/format.ts";
 
-import { accountSettingsAtom } from "#/state/derived.ts";
-import { type SavedPlans, runSaveSpuMonthAtom } from "#/state/mutations.ts";
-import { shopsAtom, spuMonthsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
+import type { SavedPlans } from "#/state/mutations.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { monthText } from "#/routes/(plan)/-warnings.tsx";
 
 /**
@@ -29,15 +30,15 @@ import { monthText } from "#/routes/(plan)/-warnings.tsx";
 export function useSpuLossNotice(planId: string) {
   const store = useStore();
   const notice = useNotice({ status: "warning", duration: 10000, closeStrategy: "button" });
-  const saveMonth = useSetAtom(runSaveSpuMonthAtom);
+  const saveMonth = useSetAtom(mutations.runSaveSpuMonth);
   return async function checkSpuLoss(change: () => Promise<SavedPlans>): Promise<void> {
-    const settings = store.get(accountSettingsAtom);
-    const beforeShops = store.get(shopsAtom);
+    const settings = store.get(derived.accountSettings);
+    const beforeShops = store.get(queries.shops);
     const { before, after } = await change();
     const plan = before.find((candidate) => candidate.id === planId);
     const accountId = plan ? planAccountId(withEffectiveAccount(plan, settings)) : undefined;
     const shops = store.get(queryClientAtom).getQueryData<Shop[]>(queryKeys.shops) ?? beforeShops;
-    const months = store.get(spuMonthsAtom);
+    const months = store.get(queries.spuMonths);
     if (accountId === undefined) return;
     const effective = (list: Plan[]) => list.map((other) => withEffectiveAccount(other, settings));
     const lost = lostSpuPurchases({

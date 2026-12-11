@@ -1,11 +1,11 @@
 import { selectAtom } from "jotai/utils";
 import { type Plan, deepEqual } from "@workspaces/domain";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { Box, Card, Flex, List, Text, VisuallyHidden } from "@workspaces/ui";
 import { useAtom, useAtomValue } from "jotai";
 import { type ReactNode, useId, useRef } from "react";
 
-import { reorderModeAtom } from "#/routes/(plan)/-ui.ts";
+import * as ui from "#/routes/(plan)/-ui.ts";
 import { orderBadges, withMonthSeparators } from "./order-months.tsx";
 import { HoldHintContext, OrderCard } from "./order-card.tsx";
 import {
@@ -74,8 +74,8 @@ export function OrderList({
   /** Opens a month's SPU from the month's separator, when the orders are of more than one month. */
   onSpu?: ((month: string) => void) | undefined;
 }) {
-  const orders = useAtomValue(selectAtom(planAtom(planId), orderMetadata, deepEqual));
-  const [reordering, setReordering] = useAtom(reorderModeAtom);
+  const orders = useAtomValue(selectAtom(derived.plan(planId), orderMetadata, deepEqual));
+  const [reordering, setReordering] = useAtom(ui.reorderMode);
   const heading = useRef<HTMLHeadingElement>(null);
   const { askDelete, askReset, dialog } = useOrderConfirm(planId, heading, orders.length);
 

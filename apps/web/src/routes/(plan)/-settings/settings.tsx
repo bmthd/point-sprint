@@ -2,7 +2,7 @@ import { ClientOnly, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { Alert, Box, Flex, Heading, Text, VStack, ChevronLeftIcon } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
-import { storageHealthQueryAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { RouterIconButton } from "#/ui/router-link.tsx";
 import { QuarantineNotice } from "#/routes/(plan)/-quarantine-notice.tsx";
 import { StorageHealthFailure, storageMessages } from "#/routes/(plan)/-warnings.tsx";
@@ -14,7 +14,7 @@ import { SpuMonthsCard } from "./spu-months-card.tsx";
 import { SyncSettings } from "./sync-settings.tsx";
 
 function StorageNotice() {
-  const { data } = useAtomValue(storageHealthQueryAtom);
+  const { data } = useAtomValue(queries.storageHealthQuery);
   const messages = storageMessages(data);
   return (
     <VStack gap="2" alignItems="stretch" _empty={{ display: "none" }}>

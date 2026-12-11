@@ -3,8 +3,8 @@ import { DEFAULT_ACCOUNT_ID, type Plan, accountIdOf } from "@workspaces/domain";
 import { Card, Field, NativeSelect, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 
-import { accountSettingsAtom, planAtom } from "#/state/derived.ts";
-import { runSavePlanAtom } from "#/state/mutations.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
 import { useSaveSettingsChange } from "./settings-shared.ts";
 
 /** The plan with `accountId` as its account; the default account is left out, as on a new plan. */
@@ -15,9 +15,9 @@ const withAccount = (plan: Plan, accountId: string): Plan => {
 
 /** The account the plan is bought with. Shown only once the user tells accounts apart. */
 export function AccountPicker({ planId }: { planId: string }) {
-  const plan = useAtomValue(planAtom(planId));
-  const settings = useAtomValue(accountSettingsAtom);
-  const savePlan = useSetAtom(runSavePlanAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const settings = useAtomValue(derived.accountSettings);
+  const savePlan = useSetAtom(mutations.runSavePlan);
   const checkSpuLoss = useSpuLossNotice(planId);
   const save = useSaveSettingsChange(planId);
   if (!plan || !settings.enabled) return null;

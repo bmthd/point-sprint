@@ -13,54 +13,58 @@ import {
   quarantineQueryOptions,
 } from "./queries.ts";
 
-export const plansQueryAtom = atomWithQuery((get) =>
+export const plansQuery = atomWithQuery((get) =>
   plansQueryOptions({ repository: get(repositoryAtom) }),
 );
-export const shopsQueryAtom = atomWithQuery((get) =>
+export const shopsQuery = atomWithQuery((get) =>
   shopsQueryOptions({ repository: get(repositoryAtom) }),
 );
 
-export const retryPlanPageLoadAtom = atom(null, (get) => {
-  const plans = get(plansQueryAtom);
-  const shops = get(shopsQueryAtom);
-  if (plans.isError) void plans.refetch();
-  if (shops.isError) void shops.refetch();
+export const retryPlanPageLoad = atom(null, (get) => {
+  const plansResult = get(plansQuery);
+  const shopsResult = get(shopsQuery);
+  if (plansResult.isError) void plansResult.refetch();
+  if (shopsResult.isError) void shopsResult.refetch();
 });
-export const profileQueryAtom = atomWithQuery((get) =>
+export const profileQuery = atomWithQuery((get) =>
   profileQueryOptions({ repository: get(repositoryAtom) }),
 );
-export const spuMonthsQueryAtom = atomWithQuery((get) =>
+export const spuMonthsQuery = atomWithQuery((get) =>
   spuMonthsQueryOptions({ repository: get(repositoryAtom) }),
 );
 
 /** The notices read on this device or one it syncs with. None until read: unknown on the server. */
-export const noticeReadsQueryAtom = atomWithQuery((get) =>
+export const noticeReadsQuery = atomWithQuery((get) =>
   noticeReadsQueryOptions({ repository: get(repositoryAtom) }),
 );
 
 /** Read health again after all stored data is read, since reading can quarantine rows. */
-export const storageHealthQueryAtom = atomWithQuery((get) => {
+export const storageHealthQuery = atomWithQuery((get) => {
   const repository = get(repositoryAtom);
-  const plans = get(plansQueryAtom);
-  const shops = get(shopsQueryAtom);
-  const profile = get(profileQueryAtom);
-  const spuMonths = get(spuMonthsQueryAtom);
+  const plansResult = get(plansQuery);
+  const shopsResult = get(shopsQuery);
+  const profileResult = get(profileQuery);
+  const spuMonthsResult = get(spuMonthsQuery);
   return storageHealthQueryOptions(
     { repository },
     {
-      enabled: plans.isSuccess && shops.isSuccess && profile.isSuccess && spuMonths.isSuccess,
+      enabled:
+        plansResult.isSuccess &&
+        shopsResult.isSuccess &&
+        profileResult.isSuccess &&
+        spuMonthsResult.isSuccess,
       dataUpdatedAt: [
-        plans.dataUpdatedAt,
-        shops.dataUpdatedAt,
-        profile.dataUpdatedAt,
-        spuMonths.dataUpdatedAt,
+        plansResult.dataUpdatedAt,
+        shopsResult.dataUpdatedAt,
+        profileResult.dataUpdatedAt,
+        spuMonthsResult.dataUpdatedAt,
       ],
     },
   );
 });
 
 /** The rows set aside because they failed validation, read only while someone looks at them. */
-export const quarantineQueryAtom = atomWithQuery((get) =>
+export const quarantineQuery = atomWithQuery((get) =>
   quarantineQueryOptions({ repository: get(repositoryAtom) }),
 );
 
@@ -69,7 +73,7 @@ const noShops: Shop[] = [];
 const noSpuMonths: SpuMonth[] = [];
 const fallbackProfile = defaultProfile();
 
-export const plansAtom = atom((get) => get(plansQueryAtom).data ?? noPlans);
-export const shopsAtom = atom((get) => get(shopsQueryAtom).data ?? noShops);
-export const profileAtom = atom((get) => get(profileQueryAtom).data ?? fallbackProfile);
-export const spuMonthsAtom = atom((get) => get(spuMonthsQueryAtom).data ?? noSpuMonths);
+export const plans = atom((get) => get(plansQuery).data ?? noPlans);
+export const shops = atom((get) => get(shopsQuery).data ?? noShops);
+export const profile = atom((get) => get(profileQuery).data ?? fallbackProfile);
+export const spuMonths = atom((get) => get(spuMonthsQuery).data ?? noSpuMonths);

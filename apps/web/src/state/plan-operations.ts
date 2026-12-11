@@ -1,33 +1,10 @@
-import {
-  addBenefit,
-  addOrder,
-  attachToEvent,
-  carryOverToEvent,
-  type Benefit,
-  clearOrders,
-  copyOrder,
-  enableSpu,
-  moveOrder,
-  newlyAchievedSpu,
-  type OfficialEvent,
-  type Order,
-  type Plan,
-  removeBenefit,
-  removeOrder,
-  type SpuAchievement,
-  toggleBenefit,
-  toggleHold,
-  togglePlanHold,
-  updateBenefit,
-  updateOrder,
-  newId,
-  withEffectiveAccount,
-} from "@workspaces/domain";
+import * as domain from "@workspaces/domain";
 import { atom, type Getter } from "jotai";
 
-import { accountSettingsAtom } from "./derived.ts";
-import { type SavedPlans, type ShopChange, savePlanAtom, saveSpuMonthAtom } from "./mutations.ts";
-import { shopsAtom } from "./query-atoms.ts";
+import * as derived from "./derived.ts";
+import * as mutations from "./mutations.ts";
+import type { SavedPlans, ShopChange } from "./mutations.ts";
+import * as queries from "./query-atoms.ts";
 
 /**
  * New ids that come out the same each time the returned function is called again, so a change
@@ -38,7 +15,7 @@ function repeatableIds() {
   return () => {
     let index = 0;
     return () => {
-      const id = ids[index] ?? newId();
+      const id = ids[index] ?? domain.newId();
       ids[index++] = id;
       return id;
     };
@@ -46,7 +23,7 @@ function repeatableIds() {
 }
 
 /**
- * A write-only atom that saves a change through `savePlanAtom`. `toChange` turns the arguments into
+ * A write-only atom that saves a change through `mutations.savePlan`. `toChange` turns the arguments into
  * the change once per operation; the change is then applied to the plan as it is when the mutation
  * runs, not when the atom is set. Operations set one after another therefore compose: each sees the
  * ones before it, and one that fails is left out of the later ones' saves.
@@ -57,12 +34,12 @@ function repeatableIds() {
  * the order's month also turns that SPU on for the month, once the plan is saved. Whether it does
  * is judged on the plans as saved, so an earlier operation that failed counts for nothing.
  */
-function planOperationAtom<TArgs>(toChange: (args: TArgs) => (plan: Plan) => Plan) {
+function planOperationAtom<TArgs>(toChange: (args: TArgs) => (plan: domain.Plan) => domain.Plan) {
   return atom(
     null,
     async (get, _set, { planId, shop, ...args }: { planId: string; shop?: ShopChange } & TArgs) => {
       const change = toChange(args as unknown as TArgs);
-      const saved = await get(savePlanAtom).mutateAsync({
+      const saved = await get(mutations.savePlan).mutateAsync({
         planId,
         change: (plan) => {
           if (!plan) throw new Error(`plan ${planId} does not exist`);
@@ -70,10 +47,10 @@ function planOperationAtom<TArgs>(toChange: (args: TArgs) => (plan: Plan) => Pla
         },
         shop,
       });
-      const saveMonth = get(saveSpuMonthAtom).mutateAsync;
+      const saveMonth = get(mutations.saveSpuMonth).mutateAsync;
       await Promise.all(
         newlyAchieved(get, saved).map(({ accountId, month, benefitId }) =>
-          saveMonth({ accountId, month, change: (ids) => enableSpu(ids, [benefitId]) }),
+          saveMonth({ accountId, month, change: (ids) => domain.enableSpu(ids, [benefitId]) }),
         ),
       );
       return saved;
@@ -82,27 +59,28 @@ function planOperationAtom<TArgs>(toChange: (args: TArgs) => (plan: Plan) => Pla
 }
 
 /** The SPU that the saved change newly achieves. */
-function newlyAchieved(get: Getter, { before, after }: SavedPlans): SpuAchievement[] {
-  const settings = get(accountSettingsAtom);
-  const effective = (plans: Plan[]) => plans.map((plan) => withEffectiveAccount(plan, settings));
-  return newlyAchievedSpu(effective(before), effective(after), get(shopsAtom));
+function newlyAchieved(get: Getter, { before, after }: SavedPlans): domain.SpuAchievement[] {
+  const settings = get(derived.accountSettings);
+  const effective = (plans: domain.Plan[]) =>
+    plans.map((plan) => domain.withEffectiveAccount(plan, settings));
+  return domain.newlyAchievedSpu(effective(before), effective(after), get(queries.shops));
 }
 
-export const addOrderAtom = planOperationAtom(
-  ({ order }: { order: Order }) =>
+export const addOrder = planOperationAtom(
+  ({ order }: { order: domain.Order }) =>
     (plan) =>
-      addOrder(plan, order),
+      domain.addOrder(plan, order),
 );
-export const updateOrderAtom = planOperationAtom(
-  ({ order }: { order: Order }) =>
+export const updateOrder = planOperationAtom(
+  ({ order }: { order: domain.Order }) =>
     (plan) =>
-      updateOrder(plan, order),
+      domain.updateOrder(plan, order),
 );
 /**
  * Saves the order a form describes with the shop it names, in one write: adds it, or replaces the
  * saved order of the same id. A failed save leaves neither the order nor a new shop behind.
  */
-export const saveOrderDraftAtom = atom(
+export const saveOrderDraft = atom(
   null,
   (
     get,
@@ -113,11 +91,11 @@ export const saveOrderDraftAtom = atom(
       isNew,
     }: {
       planId: string;
-      draft: { order: Order; shopChange: ShopChange | undefined };
+      draft: { order: domain.Order; shopChange: ShopChange | undefined };
       isNew: boolean;
     },
   ) => {
-    const selected = get(shopsAtom).find((shop) => shop.id === draft.order.shopId);
+    const selected = get(queries.shops).find((shop) => shop.id === draft.order.shopId);
     // A selected shop may only exist in another save's optimistic cache. Keep it as a
     // fallback, while applying changes to the latest stored shop whenever it exists.
     const shop = selected
@@ -128,85 +106,91 @@ export const saveOrderDraftAtom = atom(
             draft.shopChange ? draft.shopChange.change(stored ?? selected) : (stored ?? selected),
         }
       : draft.shopChange;
-    return set(isNew ? addOrderAtom : updateOrderAtom, {
+    return set(isNew ? addOrder : updateOrder, {
       planId,
       order: draft.order,
       shop,
     });
   },
 );
-export const removeOrderAtom = planOperationAtom(
+export const removeOrder = planOperationAtom(
   ({ orderId }: { orderId: string }) =>
     (plan) =>
-      removeOrder(plan, orderId),
+      domain.removeOrder(plan, orderId),
 );
-export const clearOrdersAtom = planOperationAtom<object>(() => clearOrders);
-export const copyOrderAtom = planOperationAtom(({ orderId }: { orderId: string }) => {
+export const clearOrders = planOperationAtom<object>(() => domain.clearOrders);
+export const copyOrder = planOperationAtom(({ orderId }: { orderId: string }) => {
   const newIds = repeatableIds();
-  return (plan) => copyOrder(plan, orderId, newIds());
+  return (plan) => domain.copyOrder(plan, orderId, newIds());
 });
-export const moveOrderAtom = planOperationAtom(
+export const moveOrder = planOperationAtom(
   ({ orderId, toIndex }: { orderId: string; toIndex: number }) =>
     (plan) =>
-      moveOrder(plan, orderId, toIndex),
+      domain.moveOrder(plan, orderId, toIndex),
 );
-export const toggleHoldAtom = planOperationAtom(
+export const toggleHold = planOperationAtom(
   ({ orderId }: { orderId: string }) =>
     (plan) =>
-      toggleHold(plan, orderId),
+      domain.toggleHold(plan, orderId),
 );
 /**
  * Holds the plan or releases it. Releasing turns on the SPU its orders achieve; holding leaves the
  * months' SPU as they are.
  */
-export const togglePlanHoldAtom = planOperationAtom<object>(() => togglePlanHold);
-export const toggleBenefitAtom = planOperationAtom(
+export const togglePlanHold = planOperationAtom<object>(() => domain.togglePlanHold);
+export const toggleBenefit = planOperationAtom(
   ({ benefitId }: { benefitId: string }) =>
     (plan) =>
-      toggleBenefit(plan, benefitId),
+      domain.toggleBenefit(plan, benefitId),
 );
-export const addBenefitAtom = planOperationAtom(
-  ({ benefit }: { benefit: Benefit }) =>
+export const addBenefit = planOperationAtom(
+  ({ benefit }: { benefit: domain.Benefit }) =>
     (plan) =>
-      addBenefit(plan, benefit),
+      domain.addBenefit(plan, benefit),
 );
-export const removeBenefitAtom = planOperationAtom(
+export const removeBenefit = planOperationAtom(
   ({ benefitId }: { benefitId: string }) =>
     (plan) =>
-      removeBenefit(plan, benefitId),
+      domain.removeBenefit(plan, benefitId),
 );
 /** `change` gets the benefit as it is when the change is applied, like the plan changes. */
-export const updateBenefitAtom = planOperationAtom(
-  ({ benefitId, change }: { benefitId: string; change: (benefit: Benefit) => Benefit }) =>
+export const updateBenefit = planOperationAtom(
+  ({
+    benefitId,
+    change,
+  }: {
+    benefitId: string;
+    change: (benefit: domain.Benefit) => domain.Benefit;
+  }) =>
     (plan) =>
-      updateBenefit(plan, benefitId, change),
+      domain.updateBenefit(plan, benefitId, change),
 );
 /**
  * Attaches the plan to an official event: its period and benefits become the event's, the fixed
  * campaigns stay as they are, and the orders stay, those outside the new period moved to `today`
  * or the nearest day of it.
  */
-export const attachToEventAtom = planOperationAtom(
-  ({ event, today }: { event: OfficialEvent; today: string }) => {
+export const attachToEvent = planOperationAtom(
+  ({ event, today }: { event: domain.OfficialEvent; today: string }) => {
     const newIds = repeatableIds();
-    return (plan) => attachToEvent(plan, event, newIds(), today);
+    return (plan) => domain.attachToEvent(plan, event, newIds(), today);
   },
 );
 /**
  * Carries the plan over to another event from `previous`, its event before: attaches it as
- * `attachToEventAtom` does, and releases its hold.
+ * `attachToEvent` does, and releases its hold.
  */
-export const carryOverToEventAtom = planOperationAtom(
+export const carryOverToEvent = planOperationAtom(
   ({
     event,
     previous,
     today,
   }: {
-    event: OfficialEvent;
-    previous: OfficialEvent | undefined;
+    event: domain.OfficialEvent;
+    previous: domain.OfficialEvent | undefined;
     today: string;
   }) => {
     const newIds = repeatableIds();
-    return (plan) => carryOverToEvent(plan, event, newIds(), today, previous);
+    return (plan) => domain.carryOverToEvent(plan, event, newIds(), today, previous);
   },
 );

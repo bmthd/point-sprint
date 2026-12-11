@@ -1,5 +1,5 @@
 import { selectAtom } from "jotai/utils";
-import { plansAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { type Plan, deepEqual, type Order, capLines } from "@workspaces/domain";
 import { Navigate, useLocation, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import type { TaxRate } from "@workspaces/domain";
@@ -17,7 +17,7 @@ import {
 } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { type ReactNode, useId, useState } from "react";
-import { planResultAtom, planAtom, orderAtom, calculatedPlanAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { PlanHoldBadge } from "#/routes/-plan-hold-badge.tsx";
 import { NEW_ORDER, OrderEditor } from "#/routes/(plan)/-order-editor/order-editor.tsx";
 import { settingsPanel as settingsPanelTarget } from "#/routes/(plan)/-plan-search.ts";
@@ -47,8 +47,8 @@ import { SpuSettingsCard } from "#/routes/(plan)/-spu-month/spu-month-rows.tsx";
 
 function PlanSwitcher({ planId }: { planId: string }) {
   const navigate = useNavigate();
-  const name = useAtomValue(selectAtom(planAtom(planId), planName));
-  const plans = useAtomValue(selectAtom(plansAtom, recentPlanNames, deepEqual));
+  const name = useAtomValue(selectAtom(derived.plan(planId), planName));
+  const plans = useAtomValue(selectAtom(queries.plans, recentPlanNames, deepEqual));
   const others = plans.filter((other) => other.id !== planId);
   return (
     <Box display="flex" alignItems="center" gap="1" minW="0">
@@ -142,7 +142,9 @@ function useOrderEditorTarget(planId: string) {
     else void navigate({ to: "/plan", search: { id: planId }, replace: true });
   };
   const target = typeof search.edit === "string" ? search.edit : undefined;
-  const exists = useAtomValue(selectAtom(orderAtom({ planId, orderId: target ?? "" }), hasOrder));
+  const exists = useAtomValue(
+    selectAtom(derived.order({ planId, orderId: target ?? "" }), hasOrder),
+  );
   // `edit=` names an order that is not (or no longer) in the plan, which the page drops from the URL.
   const missing = target !== undefined && target !== NEW_ORDER && !exists;
   return { target: missing ? undefined : target, missing, open, close };
@@ -151,9 +153,9 @@ function useOrderEditorTarget(planId: string) {
 const now = () => new Date();
 
 function Home({ planId }: { planId: string }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
-  const calculated = useAtomValue(calculatedPlanAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
+  const calculated = useAtomValue(derived.calculatedPlan(planId));
   const today = useToday(now);
   const lines = calculated && result ? capLines(calculated, result) : [];
   const [taxRate, setTaxRate] = useState<TaxRate>(0.1);

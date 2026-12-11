@@ -14,10 +14,10 @@ import { selectAtom } from "jotai/utils";
 
 import { useAtomValue, useSetAtom } from "jotai";
 import { useId, useRef } from "react";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import * as v from "valibot";
 import { grouped, rateText } from "#/ui/format.ts";
-import { updateBenefitAtom } from "#/state/plan-operations.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { ExpandChevronIcon } from "#/routes/(plan)/-expand-chevron-icon.tsx";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
 import { CommitDatePicker } from "#/routes/(plan)/-date-picker-field.tsx";
@@ -62,7 +62,7 @@ const shopAroundSection = (plan: Plan | undefined) => {
 
 export function ShopAroundSettings({ planId }: { planId: string }) {
   const { benefitId, event } = useAtomValue(
-    selectAtom(planAtom(planId), shopAroundSection, deepEqual),
+    selectAtom(derived.plan(planId), shopAroundSection, deepEqual),
   );
   const [open, { on, toggle }] = useBoolean();
   const sectionRef = useRef<HTMLElement>(null);
@@ -110,9 +110,9 @@ function ShopAroundEditor({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  const plan = useAtomValue(selectAtom(planAtom(planId), benefitContext, deepEqual));
-  const benefit = useAtomValue(selectAtom(planAtom(planId), benefitById(benefitId), deepEqual));
-  const updateBenefit = useSetAtom(updateBenefitAtom);
+  const plan = useAtomValue(selectAtom(derived.plan(planId), benefitContext, deepEqual));
+  const benefit = useAtomValue(selectAtom(derived.plan(planId), benefitById(benefitId), deepEqual));
+  const updateBenefit = useSetAtom(planOperations.updateBenefit);
   const save = useSaveSettingsChange(planId);
   const panelId = useId();
   const events = useAtomValue(officialEventsAtom);

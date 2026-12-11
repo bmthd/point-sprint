@@ -39,15 +39,9 @@ import { atom, useAtomValue, useSetAtom } from "jotai";
 import { useId, useState } from "react";
 import { grouped, pointsText, rateText, rounded } from "#/ui/format.ts";
 
-import { accountSettingsAtom, planAtom, planResultAtom } from "#/state/derived.ts";
-import { runSaveSpuMonthAtom } from "#/state/mutations.ts";
-import {
-  plansAtom,
-  plansQueryAtom,
-  profileQueryAtom,
-  spuMonthsQueryAtom,
-  spuMonthsAtom,
-} from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { RouterButton } from "#/ui/router-link.tsx";
 import { imageUrl } from "#/routes/(plan)/-order-shared.tsx";
 import { monthDay, monthText, useSpuOffMessages } from "#/routes/(plan)/-warnings.tsx";
@@ -139,11 +133,13 @@ function SpuLink(props: LinkProps) {
 
 function DetailBody({ benefitId, ...key }: TileKey & { benefitId: string }) {
   const benefit = useAtomValue(
-    selectAtom(spuMonthsAtom, tileBenefit(key.accountId, key.month, benefitId), deepEqual),
+    selectAtom(queries.spuMonths, tileBenefit(key.accountId, key.month, benefitId), deepEqual),
   );
-  const capped = useAtomValue(selectAtom(planResultAtom(key.planId ?? ""), tileCapped(benefitId)));
+  const capped = useAtomValue(
+    selectAtom(derived.planResult(key.planId ?? ""), tileCapped(benefitId)),
+  );
   const benefits = useAtomValue(
-    selectAtom(spuMonthsAtom, monthBenefits(key.accountId, key.month), deepEqual),
+    selectAtom(queries.spuMonths, monthBenefits(key.accountId, key.month), deepEqual),
   );
   if (benefit?.kind !== "rate-bonus") return null;
   const others = benefits.filter(
@@ -195,7 +191,7 @@ function DetailBody({ benefitId, ...key }: TileKey & { benefitId: string }) {
  * name the items a tile goes with.
  */
 const spuReadyAtom = atom((get) =>
-  [get(spuMonthsQueryAtom), get(profileQueryAtom), get(plansQueryAtom)].every(
+  [get(queries.spuMonthsQuery), get(queries.profileQuery), get(queries.plansQuery)].every(
     (query) => query.isSuccess,
   ),
 );
@@ -211,9 +207,11 @@ function Tile({
   ...key
 }: TileKey & { benefitId: string; onToggle: (benefitId: string) => void }) {
   const benefit = useAtomValue(
-    selectAtom(spuMonthsAtom, tileBenefit(key.accountId, key.month, benefitId), deepEqual),
+    selectAtom(queries.spuMonths, tileBenefit(key.accountId, key.month, benefitId), deepEqual),
   );
-  const capped = useAtomValue(selectAtom(planResultAtom(key.planId ?? ""), tileCapped(benefitId)));
+  const capped = useAtomValue(
+    selectAtom(derived.planResult(key.planId ?? ""), tileCapped(benefitId)),
+  );
   const disabled = !useAtomValue(spuReadyAtom);
   const badgeId = useId();
   if (benefit?.kind !== "rate-bonus") return null;
@@ -318,7 +316,7 @@ function TileGroup({
 
 function SpuTotals(key: TileKey) {
   const { normal, spu } = useAtomValue(
-    selectAtom(spuMonthsAtom, monthRates(key.accountId, key.month), deepEqual),
+    selectAtom(queries.spuMonths, monthRates(key.accountId, key.month), deepEqual),
   );
   return (
     <Flex wrap="wrap" align="baseline" columnGap="2" fontVariantNumeric="tabular-nums">
@@ -342,7 +340,7 @@ function SpuTotals(key: TileKey) {
 }
 
 function CapLegend({ planId }: { planId: string | undefined }) {
-  const capped = useAtomValue(selectAtom(planResultAtom(planId ?? ""), hasCappedBenefit));
+  const capped = useAtomValue(selectAtom(derived.planResult(planId ?? ""), hasCappedBenefit));
   return capped ? (
     <Flex as="span" align="center" gap="1">
       <CapBadge as="span" />
@@ -364,8 +362,8 @@ function UsingPlans({
   month: string;
   planId: string | undefined;
 }) {
-  const plans = useAtomValue(plansAtom);
-  const settings = useAtomValue(accountSettingsAtom);
+  const plans = useAtomValue(queries.plans);
+  const settings = useAtomValue(derived.accountSettings);
   const using = plansUsingSpuMonth(
     plans.map((plan) => withEffectiveAccount(plan, settings)),
     accountId,
@@ -436,7 +434,7 @@ function WhatIsSpu() {
 }
 
 function SpuOffWarnings({ planId, month }: { planId: string; month: string }) {
-  const plan = useAtomValue(planAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
   const warnings = useSpuOffMessages(plan, month);
   return warnings.map((warning) => (
     <Alert.Root key={warning} status="warning" role="status" alignItems="center">
@@ -460,7 +458,7 @@ export function SpuMonthEditor({
   month: string;
   planId?: string | undefined;
 }) {
-  const saveMonth = useSetAtom(runSaveSpuMonthAtom);
+  const saveMonth = useSetAtom(mutations.runSaveSpuMonth);
   const [failed, setFailed] = useState(false);
   const toggle = (benefitId: string) => {
     setFailed(false);

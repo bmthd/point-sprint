@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { planAtom, planResultAtom, bigOneMoreShopGainAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { useToday } from "#/routes/-use-today.ts";
 import { type CapLine, type Plan, taxIncludedTarget } from "@workspaces/domain";
 import { Box, Card, Flex, NativeAccordion, Progress, Text } from "@workspaces/ui";
@@ -91,10 +91,10 @@ export function SummaryCard({
   /** The plan's caps. */
   lines: CapLine[];
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
   const today = useToday(now);
-  const oneMoreShopGain = useAtomValue(bigOneMoreShopGainAtom({ planId, today }));
+  const oneMoreShopGain = useAtomValue(derived.bigOneMoreShopGain({ planId, today }));
   if (!plan || !result) return null;
   const outlook = result.shopAroundOutlook;
   const amount = countedAmount(plan);

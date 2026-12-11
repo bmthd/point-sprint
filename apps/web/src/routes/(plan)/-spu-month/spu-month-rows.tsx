@@ -1,5 +1,5 @@
 import { selectAtom } from "jotai/utils";
-import { spuMonthsAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import {
   type SpuMonth,
   type Plan,
@@ -16,7 +16,7 @@ import { useAtomValue } from "jotai";
 import type { ReactNode } from "react";
 import { rounded } from "#/ui/format.ts";
 
-import { planAtom, accountSettingsAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { monthText } from "#/routes/(plan)/-warnings.tsx";
 
 /**
@@ -95,7 +95,9 @@ function SpuMonthRow({
   orders?: number;
   onChange: (month: string) => void;
 }) {
-  const state = useAtomValue(selectAtom(spuMonthsAtom, monthState(accountId, month), deepEqual));
+  const state = useAtomValue(
+    selectAtom(queries.spuMonths, monthState(accountId, month), deepEqual),
+  );
   return (
     <Flex
       key={month}
@@ -141,8 +143,8 @@ export function SpuSettingsCard({
   note: string;
   onChange: (month: string) => void;
 }) {
-  const settings = useAtomValue(accountSettingsAtom);
-  const state = useAtomValue(selectAtom(planAtom(planId), planMonths(settings), deepEqual));
+  const settings = useAtomValue(derived.accountSettings);
+  const state = useAtomValue(selectAtom(derived.plan(planId), planMonths(settings), deepEqual));
   if (!state) return null;
   const { accountId } = state;
   const months = state.months.map(({ month }) => month);
@@ -186,7 +188,9 @@ export function SpuSettingsCard({
 }
 
 function MonthRate({ accountId, month }: { accountId: string; month: string }) {
-  const state = useAtomValue(selectAtom(spuMonthsAtom, monthState(accountId, month), deepEqual));
+  const state = useAtomValue(
+    selectAtom(queries.spuMonths, monthState(accountId, month), deepEqual),
+  );
   return <Rate value={state.normal + state.spu} />;
 }
 
