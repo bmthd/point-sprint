@@ -15,8 +15,8 @@ import { Flex, Switch, Text } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useDeferredValue, useId, useMemo } from "react";
 import { pointsText } from "#/ui/format.ts";
-import { asCalculatedAtom } from "#/state/derived.ts";
-import { plansAtom, shopsAtom, spuMonthsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { type OrderForm, useFormInput } from "./-order-form-store.ts";
 import { draftOfInput } from "./-order-form.ts";
 import { rakutenCardLossOf } from "./-order-editor/order-preview.tsx";
@@ -37,9 +37,9 @@ function partsText(parts: RakutenCardPart[]) {
 
 /** What the order gets from the 楽天カード's items, calculated a keystroke behind the form. */
 function useRakutenCardPoints(form: OrderForm, planId: string, original: Order | undefined) {
-  const plans = useAtomValue(plansAtom);
-  const shops = useAtomValue(shopsAtom);
-  const asCalculated = useAtomValue(asCalculatedAtom);
+  const plans = useAtomValue(queries.plans);
+  const shops = useAtomValue(queries.shops);
+  const asCalculated = useAtomValue(derived.asCalculated);
   const key = JSON.stringify(useFormInput(form));
   const deferred = useDeferredValue(key);
   return useMemo(() => {
@@ -66,7 +66,7 @@ export function RakutenCardSwitch({
   original?: Order;
   onChoice?: () => void;
 }) {
-  const months = useAtomValue(spuMonthsAtom);
+  const months = useAtomValue(queries.spuMonths);
   const date = useField(form, { path: ["date"] });
   const paid = useField(form, { path: ["rakutenCard"] });
   const month = typeof date.input === "string" ? date.input.slice(0, 7) : "";

@@ -15,8 +15,8 @@ import { Flex, Text } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { percent, pointsText, rateText, yen } from "#/ui/format.ts";
-import { asCalculatedAtom, calculationAtom } from "#/state/derived.ts";
-import { plansAtom, shopsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { orderPointRows } from "#/routes/(plan)/-order-shared.tsx";
 import type { OrderDraft } from "#/routes/(plan)/-order-form.ts";
 
@@ -46,7 +46,7 @@ const pointsOf = (result: CalculationResult | undefined, order: Order | undefine
 
 type DraftInput = {
   plans: Plan[];
-  /** Turns plans into the plans as they are calculated (`asCalculatedAtom`). */
+  /** Turns plans into the plans as they are calculated (`derived.asCalculated`). */
   asCalculated: (plans: Plan[], shops: Shop[]) => Plan[];
   shops: Shop[];
   planId: string;
@@ -141,10 +141,10 @@ export function OrderPreviewBox({
   draft: OrderDraft | undefined;
   original: Order | undefined;
 }) {
-  const plans = useAtomValue(plansAtom);
-  const shops = useAtomValue(shopsAtom);
-  const before = useAtomValue(calculationAtom);
-  const asCalculated = useAtomValue(asCalculatedAtom);
+  const plans = useAtomValue(queries.plans);
+  const shops = useAtomValue(queries.shops);
+  const before = useAtomValue(derived.calculation);
+  const asCalculated = useAtomValue(derived.asCalculated);
   const preview = useMemo(
     () =>
       draft

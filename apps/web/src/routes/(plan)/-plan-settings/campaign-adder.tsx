@@ -14,8 +14,8 @@ import {
 import { Button, Flex, Image, List, Text, PlusIcon } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import type { Ref } from "react";
-import { planAtom } from "#/state/derived.ts";
-import { addBenefitAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { tokyoToday } from "#/ui/dates.ts";
 import { imageUrl } from "#/routes/(plan)/-order-shared.tsx";
 import { PLACEHOLDER_CAP, SPECS } from "./campaign-form.ts";
@@ -94,8 +94,8 @@ export function CampaignAddButtons({
   firstRef?: Ref<HTMLButtonElement>;
   onAdded: (benefit: Benefit) => void;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const addBenefit = useSetAtom(addBenefitAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const addBenefit = useSetAtom(planOperations.addBenefit);
   const save = useSaveSettingsChange(planId);
 
   if (!plan) return null;

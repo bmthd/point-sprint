@@ -27,8 +27,8 @@ import {
 import { atom, useAtomValue, useSetAtom } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { type ReactNode, type RefObject, useId, useRef, useState } from "react";
-import { orderAtom, shopAtom } from "#/state/derived.ts";
-import { clearOrdersAtom, removeOrderAtom, saveOrderDraftAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import type { OrderDraft } from "./-order-form.ts";
 import type { OrderForm } from "./-order-form-store.ts";
 
@@ -177,13 +177,13 @@ export function revealBottom(element: Element, top: Element = element) {
   window.scrollBy({ top: Math.min(below, room), behavior: "smooth" });
 }
 /**
- * Saves the order a form describes with its shop (`saveOrderDraftAtom`), and resolves to whether
+ * Saves the order a form describes with its shop (`planOperations.saveOrderDraft`), and resolves to whether
  * it was saved. `setFailed` shows a failure where the screen shows it: the editor in place, the
  * desktop list above its orders (`orderSaveFailedAtom`). A draft that is `undefined` (the form is
  * not valid) counts as a failure.
  */
 export function useSaveOrderDraft(planId: string, setFailed: (failed: boolean) => void) {
-  const saveOrderDraft = useSetAtom(saveOrderDraftAtom);
+  const saveOrderDraft = useSetAtom(planOperations.saveOrderDraft);
   const checkSpuLoss = useSpuLossNotice(planId);
   return async (draft: OrderDraft | undefined, isNew: boolean) => {
     setFailed(draft === undefined);
@@ -385,9 +385,9 @@ export function useOrderConfirm(
   headingRef: RefObject<HTMLElement | null>,
   orderCount: number,
 ) {
-  const removeOrder = useSetAtom(removeOrderAtom);
+  const removeOrder = useSetAtom(planOperations.removeOrder);
   const checkSpuLoss = useSpuLossNotice(planId);
-  const clearOrders = useSetAtom(clearOrdersAtom);
+  const clearOrders = useSetAtom(planOperations.clearOrders);
   const save = useSaveOrderChange();
   const { open, onOpen, onClose } = useDisclosure();
   const [confirm, setConfirm] = useState<Confirm>();
@@ -402,12 +402,12 @@ export function useOrderConfirm(
   const askReset = () => ask({ kind: "reset" });
 
   const target = useAtomValue(
-    orderAtom({
+    derived.order({
       planId,
       orderId: confirm?.kind === "delete" ? confirm.orderId : "",
     }),
   );
-  const savedShopName = useAtomValue(selectAtom(shopAtom(target?.shopId ?? ""), shopName));
+  const savedShopName = useAtomValue(selectAtom(derived.shop(target?.shopId ?? ""), shopName));
   const targetShop = orderShopName(target, savedShopName);
 
   const dialog = (

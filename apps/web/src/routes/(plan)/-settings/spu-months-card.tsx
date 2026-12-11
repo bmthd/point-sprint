@@ -3,7 +3,7 @@ import { DEFAULT_ACCOUNT_ID, addMonths } from "@workspaces/domain";
 import { Card, Field, Heading, NativeSelect, Text, ChevronRightIcon } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useId, useState } from "react";
-import { accountSettingsAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { RouterLink } from "#/ui/router-link.tsx";
 import { useToday } from "#/routes/-use-today.ts";
 import { SpuMonthRows } from "#/routes/(plan)/-spu-month/spu-month-rows.tsx";
@@ -16,7 +16,7 @@ const now = () => new Date();
  */
 export function SpuMonthsCard() {
   const navigate = useNavigate();
-  const settings = useAtomValue(accountSettingsAtom);
+  const settings = useAtomValue(derived.accountSettings);
   const today = useToday(now);
   const [picked, setPicked] = useState(DEFAULT_ACCOUNT_ID);
   const titleId = useId();

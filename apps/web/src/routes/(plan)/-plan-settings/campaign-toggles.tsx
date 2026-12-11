@@ -26,9 +26,9 @@ import { selectAtom } from "jotai/utils";
 
 import { useAtomValue, useSetAtom } from "jotai";
 import { useId, useRef, useState } from "react";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { rateText } from "#/ui/format.ts";
-import { toggleBenefitAtom } from "#/state/plan-operations.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { imageUrl } from "#/routes/(plan)/-order-shared.tsx";
 import { CampaignAddButtons } from "./campaign-adder.tsx";
 import { CampaignEditor } from "./campaign-editor.tsx";
@@ -100,8 +100,8 @@ function CampaignRow({
   onToggle: () => void;
   onDelete: () => void;
 }) {
-  const plan = useAtomValue(selectAtom(planAtom(planId), benefitContext, deepEqual));
-  const benefit = useAtomValue(selectAtom(planAtom(planId), benefitById(benefitId), deepEqual));
+  const plan = useAtomValue(selectAtom(derived.plan(planId), benefitContext, deepEqual));
+  const benefit = useAtomValue(selectAtom(derived.plan(planId), benefitById(benefitId), deepEqual));
   const editorId = useId();
   if (!plan || !benefit) return null;
   const when = whenText(benefit.conditions.dateRule);
@@ -190,8 +190,8 @@ function CampaignRow({
 const campaignIds = (plan: Plan | undefined) => (plan ? campaignsOf(plan).map(({ id }) => id) : []);
 
 export function CampaignToggles({ planId }: { planId: string }) {
-  const campaigns = useAtomValue(selectAtom(planAtom(planId), campaignIds, deepEqual));
-  const toggle = useSetAtom(toggleBenefitAtom);
+  const campaigns = useAtomValue(selectAtom(derived.plan(planId), campaignIds, deepEqual));
+  const toggle = useSetAtom(planOperations.toggleBenefit);
   const save = useSaveSettingsChange(planId);
   const [editingId, setEditingId] = useState<string>();
   const addRef = useRef<HTMLButtonElement>(null);

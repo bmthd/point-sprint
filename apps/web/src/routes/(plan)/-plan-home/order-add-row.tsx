@@ -30,8 +30,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { shopsAtom } from "#/state/query-atoms.ts";
-import { openOrderIdAtom } from "#/routes/(plan)/-ui.ts";
+import * as queries from "#/state/query-atoms.ts";
+import * as ui from "#/routes/(plan)/-ui.ts";
 import { useSingleFlight } from "#/use-single-flight.ts";
 import {
   OrderFormSchema,
@@ -70,7 +70,7 @@ import { rowColumns } from "./order-row.tsx";
 
 /** The new order that the form's output describes, with the shops saved when it is added. */
 const newDraftAtom = atom(null, (get, _set, output: OrderFormOutput) =>
-  draftOf(output, get(shopsAtom), undefined),
+  draftOf(output, get(queries.shops), undefined),
 );
 
 /** Where the focus went as the new order was made, and so where it carries on in that order. */
@@ -101,7 +101,7 @@ export function OrderAddRow({
   /** Bumped as an order is made, so the new row's conditions start shut, without sliding. */
   const [generation, setGeneration] = useState(0);
   // The new order's conditions and an opened row take turns: opening one closes the other.
-  const [openOrderId, setOpenOrderId] = useAtom(openOrderIdAtom);
+  const [openOrderId, setOpenOrderId] = useAtom(ui.openOrderId);
   if (open && openOrderId !== null) setOpen(false);
   const form = useForm({
     schema: OrderFormSchema,

@@ -3,7 +3,7 @@ import { useHydrateAtoms } from "jotai/utils";
 import { useState } from "react";
 import type { ComponentType } from "react";
 import { useAtomValue } from "jotai";
-import { calculatedPlanAtom, planResultAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { CapList } from "#/routes/(plan)/-plan-home/cap-list.tsx";
 import { OrderCard } from "#/routes/(plan)/-plan-home/order-card.tsx";
 import { OrderAddRow } from "#/routes/(plan)/-plan-home/order-add-row.tsx";
@@ -13,7 +13,7 @@ import { SpuMonthsCard } from "#/routes/(plan)/-settings/spu-months-card.tsx";
 import { SyncSettings } from "#/routes/(plan)/-settings/sync-settings.tsx";
 import { SpuMonthEditor } from "#/routes/(plan)/-spu-month/spu-month-editor.tsx";
 import { SpuSettingsCard } from "#/routes/(plan)/-spu-month/spu-month-rows.tsx";
-import { openOrderIdAtom } from "#/routes/(plan)/-ui.ts";
+import * as ui from "#/routes/(plan)/-ui.ts";
 import { EventSection } from "#/routes/(site)/-top/event-section.tsx";
 import { PlanSection } from "#/routes/(site)/-top/plan-section.tsx";
 import { DEFAULT_ACCOUNT_ID, capLines } from "@workspaces/domain";
@@ -75,8 +75,8 @@ function EventFigure() {
 
 /** 「上限までの残り」 of the third marathon, as its plan page shows it: a table on a wide screen. */
 function CapsFigure({ table = false }: { table?: boolean }) {
-  const calculated = useAtomValue(calculatedPlanAtom(THIRD_MARATHON.id));
-  const capResult = useAtomValue(planResultAtom(THIRD_MARATHON.id));
+  const calculated = useAtomValue(derived.calculatedPlan(THIRD_MARATHON.id));
+  const capResult = useAtomValue(derived.planResult(THIRD_MARATHON.id));
   const lines = calculated && capResult ? capLines(calculated, capResult) : [];
   return (
     <Card.Root>
@@ -96,7 +96,7 @@ function CapsFigure({ table = false }: { table?: boolean }) {
 
 /** The held order's row on the phone's list, opened. */
 function HeldOrderFigure() {
-  useHydrateAtoms([[openOrderIdAtom, HELD_ORDER.id]]);
+  useHydrateAtoms([[ui.openOrderId, HELD_ORDER.id]]);
   const count = THIRD_MARATHON.orders.length;
   return (
     <OrderListTable>
@@ -118,7 +118,7 @@ function HeldOrderFigure() {
  * from the whole plan in the store; the table is given the one order, so the others are not drawn.
  */
 function OpenRowFigure({ order }: { order: Order }) {
-  useHydrateAtoms([[openOrderIdAtom, order.id]]);
+  useHydrateAtoms([[ui.openOrderId, order.id]]);
   return <OrderTable planId={THIRD_MARATHON.id} orderIds={[order.id]} head={null} />;
 }
 

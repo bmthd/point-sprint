@@ -3,7 +3,7 @@
 "use no memo";
 
 import { selectAtom } from "jotai/utils";
-import { planAtom, orderAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 
 import { Field as FormField, getInput, useField } from "@formisch/react";
 import { hasOrderTagCampaign, type Plan, deepEqual } from "@workspaces/domain";
@@ -12,7 +12,7 @@ import { useAtomValue } from "jotai";
 import { useId } from "react";
 import { errorsOf } from "#/routes/-form.tsx";
 
-import { shopsAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import type { OrderForm } from "#/routes/(plan)/-order-form-store.ts";
 import {
   CampaignCheck,
@@ -42,8 +42,8 @@ function TagChips({
   planId: string;
   onChoice: () => void;
 }) {
-  const benefits = useAtomValue(selectAtom(planAtom(planId), planBenefits, deepEqual));
-  const shops = useAtomValue(shopsAtom);
+  const benefits = useAtomValue(selectAtom(derived.plan(planId), planBenefits, deepEqual));
+  const shops = useAtomValue(queries.shops);
   const shop = useField(form, { path: ["shop"] });
   const is39 = useField(form, { path: ["is39"] });
   const repeat = useField(form, { path: ["repeat"] });
@@ -130,8 +130,8 @@ export function OrderDetailFields({
   onItemRemoved?: () => void;
   commit?: () => Promise<unknown>;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const original = useAtomValue(orderAtom({ planId, orderId: orderId ?? "" }));
+  const plan = useAtomValue(derived.plan(planId));
+  const original = useAtomValue(derived.order({ planId, orderId: orderId ?? "" }));
   const period = plan?.period;
   const onChoice = () => {
     if (getInput(form).shop !== NEW_SHOP) void commit?.();

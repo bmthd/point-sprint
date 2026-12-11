@@ -15,12 +15,8 @@ import { atom, useAtomValue, useSetAtom } from "jotai";
 import { queryClientAtom } from "jotai-tanstack-query";
 import { type ComponentType, useRef, useState } from "react";
 import { repositoryAtom } from "#/state/repository.ts";
-import {
-  type SyncStatus,
-  requestSyncAtom,
-  syncEnabledQueryAtom,
-  syncStatusAtom,
-} from "#/state/sync.ts";
+import * as sync from "#/state/sync.ts";
+import type { SyncStatus } from "#/state/sync.ts";
 import {
   type Locked,
   type PasskeyDeps,
@@ -97,7 +93,7 @@ const passkeyDepsAtom = atom(null, (get, _set, passkeys: Passkeys): PasskeyDeps 
 /** Once this device syncs: reads that it does, then sends and receives at once. */
 const syncedAtom = atom(null, async (get, set) => {
   await set(refreshSyncEnabledAtom);
-  void get(requestSyncAtom).request();
+  void get(sync.requestSync).request();
 });
 
 type Props = {
@@ -118,8 +114,8 @@ export function SyncSettings({
 }: Props) {
   const passkeyDeps = useSetAtom(passkeyDepsAtom);
   const refreshSyncEnabled = useSetAtom(refreshSyncEnabledAtom);
-  const { data: enabled } = useAtomValue(syncEnabledQueryAtom);
-  const status = useAtomValue(syncStatusAtom);
+  const { data: enabled } = useAtomValue(sync.syncEnabledQuery);
+  const status = useAtomValue(sync.syncStatus);
   const synced = useSetAtom(syncedAtom);
   const deps = () => passkeyDeps(passkeys);
 

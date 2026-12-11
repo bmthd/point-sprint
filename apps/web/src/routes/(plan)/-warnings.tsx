@@ -17,8 +17,8 @@ import { grouped } from "#/ui/format.ts";
 import { QuarantineNotice } from "./-quarantine-notice.tsx";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
 
-import { planAtom, planResultAtom, accountSettingsAtom } from "#/state/derived.ts";
-import { shopsAtom, spuMonthsAtom, storageHealthQueryAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 
 /** `2026-10-11` → `10/11`. */
 export function monthDay(date: string) {
@@ -36,9 +36,9 @@ export function monthText(month: string) {
  * when it is given.
  */
 export function useSpuOffMessages(plan: Plan | undefined, month?: string): string[] {
-  const shops = useAtomValue(shopsAtom);
-  const months = useAtomValue(spuMonthsAtom);
-  const settings = useAtomValue(accountSettingsAtom);
+  const shops = useAtomValue(queries.shops);
+  const months = useAtomValue(queries.spuMonths);
+  const settings = useAtomValue(derived.accountSettings);
   if (!plan) return [];
   const achievements = disabledAchievedSpu(withEffectiveAccount(plan, settings), shops, months);
   return achievements.flatMap(({ month: achieved, benefitId }) => {
@@ -174,7 +174,7 @@ function messagesOf(
 
 /** Shown when the stored data could not be checked, with a way to check again. */
 export function StorageHealthFailure() {
-  const { isError, refetch } = useAtomValue(storageHealthQueryAtom);
+  const { isError, refetch } = useAtomValue(queries.storageHealthQuery);
   if (!isError) return null;
   return (
     <Alert.Root status="error" role="alert" alignItems="center">
@@ -189,10 +189,10 @@ export function StorageHealthFailure() {
 
 /** Warnings about the plan's orders and about stored data that could not be read. */
 export function Warnings({ planId }: { planId: string }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
   const offMessages = useSpuOffMessages(plan);
-  const { data: storage } = useAtomValue(storageHealthQueryAtom);
+  const { data: storage } = useAtomValue(queries.storageHealthQuery);
   const event = useAtomValue(officialEventsAtom).find(
     (candidate) => candidate.id === plan?.officialEventId,
   );

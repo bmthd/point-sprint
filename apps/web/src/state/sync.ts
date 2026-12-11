@@ -16,18 +16,18 @@ export type SyncStatus =
   | { state: "signed-out" }
   | { state: "failed"; lastSyncedAt: Date | undefined };
 
-export const syncStatusAtom = atom<SyncStatus>({ state: "off" });
+export const syncStatus = atom<SyncStatus>({ state: "off" });
 
 /** Whether this device syncs: it keeps the keys. */
-export const syncEnabledQueryAtom = atomWithQuery((get) =>
+export const syncEnabledQuery = atomWithQuery((get) =>
   syncEnabledQueryOptions({ repository: get(repositoryAtom) }),
 );
 
 const lastSyncedAt = (status: SyncStatus) =>
   "lastSyncedAt" in status ? status.lastSyncedAt : undefined;
 
-/** Starts a round of sync, set by `syncAtom` once the app runs in the browser. */
-export const requestSyncAtom = atom<{ request: () => Promise<void> }>({
+/** Starts a round of sync, set by `sync` once the app runs in the browser. */
+export const requestSync = atom<{ request: () => Promise<void> }>({
   request: async () => {},
 });
 
@@ -35,19 +35,19 @@ const WRITE_DELAY_MS = 2000;
 
 /**
  * Syncs when the app opens, 2 seconds after a change is saved (changes made meanwhile go with it),
- * when the tab comes back to the front, and when the device is back online. Flags `syncOutdatedAtom`
+ * when the tab comes back to the front, and when the device is back online. Flags `syncOutdated`
  * when a newer app wrote rows this one cannot read.
  */
-export const syncOutdatedAtom = atom(false);
+export const syncOutdated = atom(false);
 
-export const syncAtom = atom(null, (get, set) => {
+export const sync = atom(null, (get, set) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   const server = get(syncServerAtom);
   let previous: SyncStatus = { state: "off" };
   const setStatus = (status: SyncStatus) => {
     previous = status;
-    set(syncStatusAtom, status);
+    set(syncStatus, status);
   };
   const round = async (): Promise<SyncOutcome | "offline" | "failed"> => {
     try {
@@ -72,7 +72,7 @@ export const syncAtom = atom(null, (get, set) => {
         return setStatus({ state: "signed-out" });
       case "outdated":
         setStatus({ state: "failed", lastSyncedAt: at });
-        return set(syncOutdatedAtom, true);
+        return set(syncOutdated, true);
       case "refused":
         return setStatus({ state: "failed", lastSyncedAt: at });
       case "synced":
@@ -80,7 +80,7 @@ export const syncAtom = atom(null, (get, set) => {
         if (outcome.received) void client.invalidateQueries();
     }
   });
-  set(requestSyncAtom, { request: runner.request });
+  set(requestSync, { request: runner.request });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const afterWrite = () => {
@@ -105,4 +105,4 @@ export const syncAtom = atom(null, (get, set) => {
   };
 });
 
-syncAtom.onMount = (start) => start();
+sync.onMount = (start) => start();

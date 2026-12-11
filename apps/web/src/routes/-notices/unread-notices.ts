@@ -1,6 +1,6 @@
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
-import { noticeReadsQueryAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { type Notice, notices as allNotices } from "./notices.ts";
 
 /**
@@ -8,7 +8,7 @@ import { type Notice, notices as allNotices } from "./notices.ts";
  * so the HTML rendered ahead of time, which has no device data, marks none.
  */
 export function useUnreadNoticeIds(notices: readonly Notice[] = allNotices): ReadonlySet<string> {
-  const { data: reads } = useAtomValue(noticeReadsQueryAtom);
+  const { data: reads } = useAtomValue(queries.noticeReadsQuery);
   return useMemo(() => {
     if (reads === undefined) return new Set();
     const read = new Set(reads.map((row) => row.id));

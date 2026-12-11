@@ -1,13 +1,13 @@
 import { selectAtom } from "jotai/utils";
 import { type Plan } from "@workspaces/domain";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { ClientOnly } from "@tanstack/react-router";
 import { Button, Heading, Text, VStack } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import type { ReactNode } from "react";
 import { pageTitle } from "#/page-head.ts";
 
-import { plansQueryAtom, shopsQueryAtom, retryPlanPageLoadAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { RouterLink } from "#/ui/router-link.tsx";
 
 function NotFound() {
@@ -42,16 +42,16 @@ function LoadError({ onRetry }: { onRetry: () => void }) {
  * unknown shop. Until both have loaded nothing is shown.
  */
 function PlanScreen({ id, title, render }: PlanPageProps) {
-  const name = useAtomValue(selectAtom(planAtom(id ?? ""), planName));
-  const plansState = useAtomValue(selectAtom(plansQueryAtom, queryState));
-  const shopsState = useAtomValue(selectAtom(shopsQueryAtom, queryState));
+  const name = useAtomValue(selectAtom(derived.plan(id ?? ""), planName));
+  const plansState = useAtomValue(selectAtom(queries.plansQuery, queryState));
+  const shopsState = useAtomValue(selectAtom(queries.shopsQuery, queryState));
   const loadState =
     plansState === "error" || shopsState === "error"
       ? "error"
       : plansState === "ready" && shopsState === "ready"
         ? "ready"
         : "loading";
-  const retry = useSetAtom(retryPlanPageLoadAtom);
+  const retry = useSetAtom(queries.retryPlanPageLoad);
   if (loadState === "error") return <LoadError onRetry={retry} />;
   if (loadState === "loading") {
     return (

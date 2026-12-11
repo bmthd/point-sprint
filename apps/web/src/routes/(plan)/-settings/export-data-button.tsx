@@ -1,16 +1,7 @@
 import { Button, Text, VStack } from "@workspaces/ui";
 import { atom, useAtomValue, useSetAtom } from "jotai";
-import { calculatedPlansAtom, calculationAtom } from "#/state/derived.ts";
-import {
-  plansAtom,
-  plansQueryAtom,
-  profileAtom,
-  profileQueryAtom,
-  shopsAtom,
-  shopsQueryAtom,
-  spuMonthsAtom,
-  spuMonthsQueryAtom,
-} from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { exportData, exportFileName } from "./export-data.ts";
 
 function downloadJson(name: string, text: string) {
@@ -29,21 +20,24 @@ export const saveFileAtom = atom<{ save: (name: string, text: string) => void }>
 
 /** Whether the stored rows are read: before that the plans and shops are empty, and so would the file be. */
 const exportReadyAtom = atom((get) =>
-  [get(plansQueryAtom), get(shopsQueryAtom), get(profileQueryAtom), get(spuMonthsQueryAtom)].every(
-    (query) => query.isSuccess,
-  ),
+  [
+    get(queries.plansQuery),
+    get(queries.shopsQuery),
+    get(queries.profileQuery),
+    get(queries.spuMonthsQuery),
+  ].every((query) => query.isSuccess),
 );
 
 /** Saves every stored row and the points calculated as one JSON file. */
 const exportDataAtom = atom(null, (get) => {
   const exportedAt = new Date();
   const data = exportData({
-    plans: get(plansAtom),
-    shops: get(shopsAtom),
-    profile: get(profileAtom),
-    spuMonths: get(spuMonthsAtom),
-    calculatedPlans: get(calculatedPlansAtom),
-    results: get(calculationAtom),
+    plans: get(queries.plans),
+    shops: get(queries.shops),
+    profile: get(queries.profile),
+    spuMonths: get(queries.spuMonths),
+    calculatedPlans: get(derived.calculatedPlans),
+    results: get(derived.calculation),
     exportedAt,
   });
   get(saveFileAtom).save(exportFileName(exportedAt), JSON.stringify(data, null, 2));

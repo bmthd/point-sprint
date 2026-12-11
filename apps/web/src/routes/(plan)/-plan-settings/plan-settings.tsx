@@ -17,7 +17,7 @@ import {
 import { useAtomValue, useSetAtom } from "jotai";
 import { useRef } from "react";
 import { settingsPanel } from "#/routes/(plan)/-plan-search.ts";
-import { planAtom, planResultAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { PlanPage } from "#/routes/(plan)/-plan-page.tsx";
 import { RouterButton, RouterIconButton } from "#/ui/router-link.tsx";
 import { AccountPicker } from "./account-picker.tsx";
@@ -58,9 +58,9 @@ function SettingsBody({
   planId: string;
   onChangeSpu: (month: string) => void;
 }) {
-  const hasResult = useAtomValue(selectAtom(planResultAtom(planId), resultExists));
+  const hasResult = useAtomValue(selectAtom(derived.planResult(planId), resultExists));
   const failed = useSettingsSaveFailurePlanId() === planId;
-  const eventCard = useAtomValue(selectAtom(planAtom(planId), hasEventCard));
+  const eventCard = useAtomValue(selectAtom(derived.plan(planId), hasEventCard));
   if (!hasResult) return null;
   return (
     <VStack gap="5" alignItems="stretch">

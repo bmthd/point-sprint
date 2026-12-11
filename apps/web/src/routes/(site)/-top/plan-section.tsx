@@ -1,5 +1,5 @@
 import { selectAtom } from "jotai/utils";
-import { plansAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { grouped } from "#/ui/format.ts";
 import { RouterLink } from "#/ui/router-link.tsx";
 import { PlanHoldBadge } from "#/routes/-plan-hold-badge.tsx";
@@ -21,13 +21,8 @@ import {
 import { useAtomValue, useSetAtom } from "jotai";
 import { type ReactNode, useId, useMemo, useRef, useState } from "react";
 
-import {
-  accountSettingsAtom,
-  calculatedPlanAtom,
-  planAtom,
-  planResultAtom,
-} from "#/state/derived.ts";
-import { runDeletePlanAtom } from "#/state/mutations.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
 import { formatPeriod } from "#/ui/dates.ts";
 import { ResultCard } from "./result-card.tsx";
 
@@ -51,9 +46,9 @@ function TrashIcon() {
 
 /** 「メイン・10/1〜10/31・1店舗・2件」: the plan's account when accounts are told apart, its period and size. */
 function useMeta(planId: string): string {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
-  const settings = useAtomValue(accountSettingsAtom);
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
+  const settings = useAtomValue(derived.accountSettings);
   if (!plan) return "";
   const accountId = accountIdOf(plan, settings);
   const account = settings.enabled
@@ -69,7 +64,7 @@ function DeleteButton({
   planId: string;
   onDelete: (planId: string) => void;
 }) {
-  const plan = useAtomValue(planAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
   if (!plan) return null;
   return (
     <IconButton
@@ -86,8 +81,8 @@ function DeleteButton({
 
 /** A plan's row in the list of all plans: a link to it with its total, and its delete button. */
 function PlanRow({ planId, onDelete }: { planId: string; onDelete: (planId: string) => void }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
   const meta = useMeta(planId);
   if (!plan) return null;
   return (
@@ -136,9 +131,9 @@ function LatestPlan({
   heading: ReactNode;
   action: ReactNode;
 }) {
-  const plan = useAtomValue(planAtom(planId));
-  const result = useAtomValue(planResultAtom(planId));
-  const calculated = useAtomValue(calculatedPlanAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
+  const result = useAtomValue(derived.planResult(planId));
+  const calculated = useAtomValue(derived.calculatedPlan(planId));
   const meta = useMeta(planId);
   const outlook = result?.shopAroundOutlook ?? null;
   const capRemaining = useMemo(() => {
@@ -183,12 +178,12 @@ function LatestPlan({
  * delete button, behind 「すべてのプラン」. Plans live on this device, so this section only renders on the client.
  */
 export function PlanSection() {
-  const planIds = useAtomValue(selectAtom(plansAtom, recentPlanIds, deepEqual));
-  const deletePlan = useSetAtom(runDeletePlanAtom);
+  const planIds = useAtomValue(selectAtom(queries.plans, recentPlanIds, deepEqual));
+  const deletePlan = useSetAtom(mutations.runDeletePlan);
   const { open, onOpen, onClose } = useDisclosure();
   const all = useDisclosure();
   const [targetId, setTarget] = useState<string>();
-  const target = useAtomValue(planAtom(targetId ?? ""));
+  const target = useAtomValue(derived.plan(targetId ?? ""));
   const finalFocus = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const headingId = useId();

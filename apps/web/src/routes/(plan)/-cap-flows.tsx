@@ -8,8 +8,8 @@ import { Button, List, Text } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { useDeferredValue, useMemo } from "react";
 import { grouped, yen } from "#/ui/format.ts";
-import { asCalculatedAtom } from "#/state/derived.ts";
-import { plansAtom, shopsAtom } from "#/state/query-atoms.ts";
+import * as derived from "#/state/derived.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { scopeText } from "./-cap-lines.ts";
 import { draftOfInput } from "./-order-form.ts";
 import { AMOUNT_PATH, type OrderForm, useFormInput } from "./-order-form-store.ts";
@@ -24,9 +24,9 @@ export function CapFlows({
   ...target
 }: { form: OrderForm } & ({ plan: Plan } | { planId: string })) {
   const planId = "planId" in target ? target.planId : target.plan.id;
-  const plans = useAtomValue(plansAtom);
-  const shops = useAtomValue(shopsAtom);
-  const asCalculated = useAtomValue(asCalculatedAtom);
+  const plans = useAtomValue(queries.plans);
+  const shops = useAtomValue(queries.shops);
+  const asCalculated = useAtomValue(derived.asCalculated);
   const key = JSON.stringify(useFormInput(form));
   // Like the preview, this may lag a keystroke behind.
   const deferred = useDeferredValue(key);

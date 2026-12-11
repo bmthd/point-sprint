@@ -12,7 +12,7 @@ import { type Atom, atom } from "jotai";
 import { atomWithMutation, queryClientAtom } from "jotai-tanstack-query";
 import { defaultProfile, queryKeys } from "./queries.ts";
 import { removePlanAtoms } from "./derived.ts";
-import { plansAtom } from "./query-atoms.ts";
+import * as queries from "./query-atoms.ts";
 import { repositoryAtom } from "./repository.ts";
 
 const timestamps = new WeakMap<object, string>();
@@ -106,7 +106,7 @@ export type SavedPlans = { before: Plan[]; after: Plan[] };
 
 type PlanSnapshot = Snapshot & { shops?: Snapshot };
 
-export const savePlanAtom = atomWithMutation<SavedPlans, PlanChange, Error, PlanSnapshot>((get) => {
+export const savePlan = atomWithMutation<SavedPlans, PlanChange, Error, PlanSnapshot>((get) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   const plans = optimistic(
@@ -146,7 +146,7 @@ export const savePlanAtom = atomWithMutation<SavedPlans, PlanChange, Error, Plan
   };
 });
 
-export const deletePlanAtom = atomWithMutation<void, string, Error, Snapshot>((get) => {
+export const deletePlan = atomWithMutation<void, string, Error, Snapshot>((get) => {
   const repository = get(repositoryAtom);
   return {
     mutationFn: (id) => repository.plans.delete(id),
@@ -192,7 +192,7 @@ const shopsPending = (client: QueryClient) =>
       (mutation.state.variables as Partial<PlanChange> | undefined)?.shop !== undefined,
   });
 
-export const saveShopAtom = atomWithMutation<void, ShopChange, Error, Snapshot>((get) => {
+export const saveShop = atomWithMutation<void, ShopChange, Error, Snapshot>((get) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   return {
@@ -210,7 +210,7 @@ export const saveShopAtom = atomWithMutation<void, ShopChange, Error, Snapshot>(
  */
 export type ProfileChange = { change: (profile: Profile) => Profile };
 
-export const saveProfileAtom = atomWithMutation<void, ProfileChange, Error, Snapshot>((get) => {
+export const saveProfile = atomWithMutation<void, ProfileChange, Error, Snapshot>((get) => {
   const repository = get(repositoryAtom);
   return {
     mutationFn: async (variables) => {
@@ -250,7 +250,7 @@ const changedMonth = (months: SpuMonth[], variables: SpuMonthChange): SpuMonth =
   );
 };
 
-export const saveSpuMonthAtom = atomWithMutation<void, SpuMonthChange, Error, Snapshot>((get) => {
+export const saveSpuMonth = atomWithMutation<void, SpuMonthChange, Error, Snapshot>((get) => {
   const repository = get(repositoryAtom);
   return {
     mutationFn: async (variables) => {
@@ -266,7 +266,7 @@ export const saveSpuMonthAtom = atomWithMutation<void, SpuMonthChange, Error, Sn
 });
 
 /** Marks the notices as read, those read already staying as they were. */
-export const markNoticesReadAtom = atomWithMutation<void, readonly string[]>((get) => {
+export const markNoticesRead = atomWithMutation<void, readonly string[]>((get) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   return {
@@ -276,7 +276,7 @@ export const markNoticesReadAtom = atomWithMutation<void, readonly string[]>((ge
 });
 
 /** Removes every stored row, then reads everything again so each screen starts over empty. */
-export const clearDataAtom = atomWithMutation<void, void>((get) => {
+export const clearData = atomWithMutation<void, void>((get) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   return {
@@ -286,7 +286,7 @@ export const clearDataAtom = atomWithMutation<void, void>((get) => {
 });
 
 /** Removes one row set aside, or all of them when no key is given. */
-export const deleteQuarantinedAtom = atomWithMutation<void, number | undefined>((get) => {
+export const deleteQuarantined = atomWithMutation<void, number | undefined>((get) => {
   const repository = get(repositoryAtom);
   const client = get(queryClientAtom);
   return {
@@ -309,19 +309,19 @@ function runAtom<TData, TVariables>(
   return atom(null, (get, _set, variables: TVariables) => get(mutation).mutateAsync(variables));
 }
 
-export const runSavePlanAtom = runAtom(savePlanAtom);
-export const runSaveShopAtom = runAtom(saveShopAtom);
-export const runSaveProfileAtom = runAtom(saveProfileAtom);
-export const runSaveSpuMonthAtom = runAtom(saveSpuMonthAtom);
+export const runSavePlan = runAtom(savePlan);
+export const runSaveShop = runAtom(saveShop);
+export const runSaveProfile = runAtom(saveProfile);
+export const runSaveSpuMonth = runAtom(saveSpuMonth);
 /**
  * Deletes the plan. A failure only puts the plan back, as `mutate` does: it is not thrown.
  *
  * Once it is deleted, its atoms are removed from the families (`removePlanAtoms`). Not sooner: the
  * plan's components read them until the plan leaves the cache, and would make them again.
  */
-export const runDeletePlanAtom = atom(null, (get, _set, id: string) => {
-  const plan = get(plansAtom).find((plan) => plan.id === id);
-  get(deletePlanAtom)
+export const runDeletePlan = atom(null, (get, _set, id: string) => {
+  const plan = get(queries.plans).find((plan) => plan.id === id);
+  get(deletePlan)
     .mutateAsync(id)
     .then(
       () => plan && removePlanAtoms(plan),

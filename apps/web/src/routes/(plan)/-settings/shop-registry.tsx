@@ -1,23 +1,23 @@
 import { type Shop, channels, deepEqual, ShopNameSchema } from "@workspaces/domain";
 import { selectAtom } from "jotai/utils";
-import { shopsAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 
 import { Card, Flex, Heading, List, Switch, Text } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
 
-import { changeShop, runSaveShopAtom } from "#/state/mutations.ts";
-import { shopAtom } from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
+import * as derived from "#/state/derived.ts";
 import { withTag } from "#/routes/(plan)/-order-fields.tsx";
 
 const is39 = (shop: Shop) => shop.tags.includes("39shop");
 
 function ShopRow({ shopId, onFailed }: { shopId: string; onFailed: (failed: boolean) => void }) {
-  const shop = useAtomValue(shopAtom(shopId));
-  const saveShop = useSetAtom(runSaveShopAtom);
+  const shop = useAtomValue(derived.shop(shopId));
+  const saveShop = useSetAtom(mutations.runSaveShop);
   const save = (change: (shop: Shop) => Shop) => {
     onFailed(false);
-    const saving = saveShop(changeShop(shopId, change));
+    const saving = saveShop(mutations.changeShop(shopId, change));
     saving.catch(() => onFailed(true));
     return saving;
   };
@@ -66,7 +66,7 @@ function ShopRow({ shopId, onFailed }: { shopId: string; onFailed: (failed: bool
 
 /** The shop registry: every shop with its channel and shop code, and its name and 39ショップ mark editable. */
 export function ShopRegistry({ onFailed }: { onFailed: (failed: boolean) => void }) {
-  const shopIds = useAtomValue(selectAtom(shopsAtom, sortedShopIds, deepEqual));
+  const shopIds = useAtomValue(selectAtom(queries.shops, sortedShopIds, deepEqual));
   return (
     <Card.Root as="section" aria-labelledby="shop-registry-title">
       <Card.Body alignItems="stretch">

@@ -21,8 +21,9 @@ import {
 import { atom, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { type ClipboardEvent, type ReactNode, type Ref, useId, useRef, useState } from "react";
 import { bind, errorsOf } from "#/routes/-form.tsx";
-import { shopsAtom } from "#/state/query-atoms.ts";
-import { type EntryMode, entryModeAtom } from "./-ui.ts";
+import * as queries from "#/state/query-atoms.ts";
+import * as ui from "./-ui.ts";
+import type { EntryMode } from "./-ui.ts";
 import { FormDatePicker } from "./-date-picker-field.tsx";
 import { AutofillStatus, type ItemAutofill } from "./-item-autofill.tsx";
 import {
@@ -53,7 +54,7 @@ type Size = "lg" | undefined;
  * an order being edited starts by its URL when it has one, and its way is not remembered.
  */
 export function useEntryMode(remember: boolean, initial: EntryMode = "amount") {
-  const [remembered, setRemembered] = useAtom(entryModeAtom);
+  const [remembered, setRemembered] = useAtom(ui.entryMode);
   const [own, setOwn] = useState(initial);
   return remember ? ([remembered, setRemembered] as const) : ([own, setOwn] as const);
 }
@@ -103,7 +104,7 @@ export function EntryModeSwitch({
 }
 
 /** The saved shop that the URL's shop is, among the shops saved when the URL is entered. */
-const shopOfUrlAtom = atom(null, (get, _set, url: string) => shopFromUrl(url, get(shopsAtom)));
+const shopOfUrlAtom = atom(null, (get, _set, url: string) => shopFromUrl(url, get(queries.shops)));
 
 /**
  * Puts a URL in the URL field as a paste would: its shop is chosen at once, and its item is looked
@@ -219,7 +220,7 @@ export function UrlField({
   size?: Size;
   withPaste?: boolean;
 }) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const url = useField(form, { path: ["url"] });
   const enterUrl = useEnterUrl(form, autofill);
   const hintId = useId();
@@ -330,7 +331,7 @@ const monthDay = (date: string) => {
  * value that is not the one a new order starts from.
  */
 function ConditionsSummary({ form }: { form: OrderForm }) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const shop = useField(form, { path: ["shop"] });
   const channel = useField(form, { path: ["channel"] });
   const date = useField(form, { path: ["date"] });

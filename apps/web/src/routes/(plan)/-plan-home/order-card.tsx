@@ -27,9 +27,9 @@ import {
 import { useAtomValue, useSetAtom } from "jotai";
 import { createContext, use, useId, useRef, useMemo } from "react";
 import { pointsText, rateText, yen } from "#/ui/format.ts";
-import { orderAtom, shopAtom, calculatedPlanAtom, planResultAtom } from "#/state/derived.ts";
-import { copyOrderAtom, moveOrderAtom, toggleHoldAtom } from "#/state/plan-operations.ts";
-import { openOrderIdAtom, reorderModeAtom } from "#/routes/(plan)/-ui.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
+import * as ui from "#/routes/(plan)/-ui.ts";
 import { monthDayWithWeekday } from "#/ui/dates.ts";
 import { ExpandChevronIcon } from "#/routes/(plan)/-expand-chevron-icon.tsx";
 import {
@@ -65,22 +65,22 @@ export type OrderCardProps = {
 export function OrderCard(props: OrderCardProps) {
   const { planId, orderId, index } = props;
   const key = { planId, orderId };
-  const order = useAtomValue(orderAtom(key));
+  const order = useAtomValue(derived.order(key));
   const benefits = useAtomValue(
-    selectAtom(calculatedPlanAtom(planId), calculatedBenefits, deepEqual),
+    selectAtom(derived.calculatedPlan(planId), calculatedBenefits, deepEqual),
   );
   const pointsSelector = useMemo(() => pointsForOrder(order, benefits), [order, benefits]);
-  const points = useAtomValue(selectAtom(planResultAtom(planId), pointsSelector, deepEqual));
+  const points = useAtomValue(selectAtom(derived.planResult(planId), pointsSelector, deepEqual));
   const openSelector = useMemo(() => isOrderOpen(orderId), [orderId]);
-  const open = useAtomValue(selectAtom(openOrderIdAtom, openSelector));
-  const reordering = useAtomValue(reorderModeAtom);
-  const setOpenOrderId = useSetAtom(openOrderIdAtom);
+  const open = useAtomValue(selectAtom(ui.openOrderId, openSelector));
+  const reordering = useAtomValue(ui.reorderMode);
+  const setOpenOrderId = useSetAtom(ui.openOrderId);
   const save = useSaveOrderChange();
-  const toggleHold = useSetAtom(toggleHoldAtom);
+  const toggleHold = useSetAtom(planOperations.toggleHold);
   const checkSpuLoss = useSpuLossNotice(planId);
-  const copyOrder = useSetAtom(copyOrderAtom);
-  const moveOrder = useSetAtom(moveOrderAtom);
-  const savedShopName = useAtomValue(selectAtom(shopAtom(order?.shopId ?? ""), selectShopName));
+  const copyOrder = useSetAtom(planOperations.copyOrder);
+  const moveOrder = useSetAtom(planOperations.moveOrder);
+  const savedShopName = useAtomValue(selectAtom(derived.shop(order?.shopId ?? ""), selectShopName));
   const shopName = orderShopName(order, savedShopName);
   const bodyId = useId();
   const holdHintId = use(HoldHintContext);

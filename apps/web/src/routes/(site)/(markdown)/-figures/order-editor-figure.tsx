@@ -34,7 +34,7 @@ import {
   inputOf,
 } from "#/routes/(plan)/-order-form.ts";
 import { Form } from "#/routes/-form.tsx";
-import { shopsAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import { SAMPLE_TODAY } from "./sample-data.ts";
 
 const ignore = () => {};
@@ -125,7 +125,7 @@ export function NewOrderFigure({
 
 /** `order` of `plan` open in the editor, with 「条件」 open. */
 export function EditOrderFigure({ plan, order }: { plan: Plan; order: Order }) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const [input] = useState(() => inputOf(order, shops));
   return <OrderEditorSheet plan={plan} original={order} input={input} />;
 }

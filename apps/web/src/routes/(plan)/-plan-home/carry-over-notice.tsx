@@ -1,5 +1,5 @@
 import { useAtomValue } from "jotai";
-import { planAtom } from "#/state/derived.ts";
+import * as derived from "#/state/derived.ts";
 import { useToday } from "#/routes/-use-today.ts";
 import { Alert, Button } from "@workspaces/ui";
 
@@ -16,7 +16,7 @@ export function CarryOverNotice({
   planId: string;
   onCarryOver: () => void;
 }) {
-  const plan = useAtomValue(planAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
   const today = useToday(now);
   if (!plan) return null;
   const ended =

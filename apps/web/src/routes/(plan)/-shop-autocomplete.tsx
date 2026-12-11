@@ -6,7 +6,7 @@ import { setInput, useField } from "@formisch/react";
 import { Autocomplete, Field } from "@workspaces/ui";
 import { useAtomValue } from "jotai";
 import { errorsOf } from "#/routes/-form.tsx";
-import { shopsAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 import type { OrderForm } from "./-order-form-store.ts";
 import { NEW_SHOP, optionalMark, useSortedShops } from "./-order-fields.tsx";
 
@@ -28,7 +28,7 @@ export function ShopAutocomplete({
   size?: "lg";
   onChoice?: () => void;
 }) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const sortedShops = useSortedShops(shops);
   const shop = useField(form, { path: ["shop"] });
   const newShopName = useField(form, { path: ["newShopName"] });

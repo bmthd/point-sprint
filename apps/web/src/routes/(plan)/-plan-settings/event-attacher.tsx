@@ -23,8 +23,8 @@ import {
 } from "@workspaces/ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useId, useRef, useState } from "react";
-import { planAtom } from "#/state/derived.ts";
-import { attachToEventAtom, carryOverToEventAtom } from "#/state/plan-operations.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
 import { officialEventsAtom } from "#/routes/-official-events.ts";
 import { ExpandChevronIcon } from "#/routes/(plan)/-expand-chevron-icon.tsx";
 import { useToday } from "#/routes/-use-today.ts";
@@ -95,9 +95,9 @@ export function EventPlanFields({ planId }: { planId: string }) {
  * benefits replace; a plan of an event is carried over as in its event's card.
  */
 export function PlanEventCard({ planId }: { planId: string }) {
-  const plan = useAtomValue(planAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
   const events = useAtomValue(officialEventsAtom);
-  const attach = useSetAtom(attachToEventAtom);
+  const attach = useSetAtom(planOperations.attachToEvent);
   const save = useSaveSettingsChange(planId);
   const checkSpuLoss = useSpuLossNotice(planId);
   const today = useToday(now);
@@ -184,9 +184,9 @@ export function PlanEventCard({ planId }: { planId: string }) {
  * event, before or after its own, which also releases its hold. Says so when there is none yet.
  */
 export function EventCarryOver({ planId }: { planId: string }) {
-  const plan = useAtomValue(planAtom(planId));
+  const plan = useAtomValue(derived.plan(planId));
   const events = useAtomValue(officialEventsAtom);
-  const carryOver = useSetAtom(carryOverToEventAtom);
+  const carryOver = useSetAtom(planOperations.carryOverToEvent);
   const save = useSaveSettingsChange(planId);
   const checkSpuLoss = useSpuLossNotice(planId);
   const today = useToday(now);

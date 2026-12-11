@@ -9,7 +9,7 @@ import {
   AccountNameSchema,
 } from "@workspaces/domain";
 import { selectAtom } from "jotai/utils";
-import { profileQueryAtom } from "#/state/query-atoms.ts";
+import * as queries from "#/state/query-atoms.ts";
 
 import {
   Box,
@@ -28,8 +28,8 @@ import { useAtomValue, useSetAtom, type ExtractAtomValue } from "jotai";
 import { useRef, useState } from "react";
 import { CommitField } from "#/routes/(plan)/-form/commit-field.tsx";
 
-import { accountAtom, accountSettingsAtom } from "#/state/derived.ts";
-import { runSaveProfileAtom } from "#/state/mutations.ts";
+import * as derived from "#/state/derived.ts";
+import * as mutations from "#/state/mutations.ts";
 
 /** The profile with its accounts changed; the default account is kept even when not stored yet. */
 const withAccounts = (profile: Profile, change: (accounts: Account[]) => Account[]): Profile => ({
@@ -46,8 +46,8 @@ function AccountRow({
   onFailed: (failed: boolean) => void;
   onDelete: (accountId: string) => void;
 }) {
-  const account = useAtomValue(accountAtom(accountId));
-  const saveProfile = useSetAtom(runSaveProfileAtom);
+  const account = useAtomValue(derived.account(accountId));
+  const saveProfile = useSetAtom(mutations.runSaveProfile);
   const rename = (name: string) => {
     onFailed(false);
     const saving = saveProfile({
@@ -98,14 +98,14 @@ function AccountRow({
  * turned on, every plan is the default account's and no account shows anywhere else.
  */
 export function AccountSettings({ onFailed }: { onFailed: (failed: boolean) => void }) {
-  const enabled = useAtomValue(selectAtom(accountSettingsAtom, multiAccountEnabled));
-  const accountIds = useAtomValue(selectAtom(accountSettingsAtom, selectAccountIds, deepEqual));
-  const defaultAccount = useAtomValue(accountAtom(DEFAULT_ACCOUNT_ID));
-  const isSuccess = useAtomValue(selectAtom(profileQueryAtom, profileReady));
-  const saveProfile = useSetAtom(runSaveProfileAtom);
+  const enabled = useAtomValue(selectAtom(derived.accountSettings, multiAccountEnabled));
+  const accountIds = useAtomValue(selectAtom(derived.accountSettings, selectAccountIds, deepEqual));
+  const defaultAccount = useAtomValue(derived.account(DEFAULT_ACCOUNT_ID));
+  const isSuccess = useAtomValue(selectAtom(queries.profileQuery, profileReady));
+  const saveProfile = useSetAtom(mutations.runSaveProfile);
   const { open, onOpen, onClose } = useDisclosure();
   const [targetId, setTarget] = useState<string>();
-  const target = useAtomValue(accountAtom(targetId ?? ""));
+  const target = useAtomValue(derived.account(targetId ?? ""));
   const finalFocus = useRef<HTMLElement | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const defaultName = defaultAccount?.name;
@@ -205,4 +205,4 @@ export function AccountSettings({ onFailed }: { onFailed: (failed: boolean) => v
 
 const selectAccountIds = (settings: AccountSettings) => settings.accounts.map(({ id }) => id);
 const multiAccountEnabled = (settings: AccountSettings) => settings.enabled;
-const profileReady = (query: ExtractAtomValue<typeof profileQueryAtom>) => query.isSuccess;
+const profileReady = (query: ExtractAtomValue<typeof queries.profileQuery>) => query.isSuccess;

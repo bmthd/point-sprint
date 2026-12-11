@@ -47,10 +47,10 @@ import {
   useMemo,
 } from "react";
 import { grouped, pointsText, rateText, yen } from "#/ui/format.ts";
-import { orderAtom, shopAtom, calculatedPlanAtom, planResultAtom } from "#/state/derived.ts";
-import { copyOrderAtom, moveOrderAtom, toggleHoldAtom } from "#/state/plan-operations.ts";
-import { shopsAtom } from "#/state/query-atoms.ts";
-import { openOrderIdAtom } from "#/routes/(plan)/-ui.ts";
+import * as derived from "#/state/derived.ts";
+import * as planOperations from "#/state/plan-operations.ts";
+import * as queries from "#/state/query-atoms.ts";
+import * as ui from "#/routes/(plan)/-ui.ts";
 import { monthDayWithWeekday } from "#/ui/dates.ts";
 import {
   OrderFormSchema,
@@ -163,7 +163,7 @@ function editInputOf(order: Order, shops: Shop[]): OrderFormInput {
  * pressed. A change saved elsewhere comes into the fields.
  */
 function useOrderEditForm(planId: string, order: Order) {
-  const shops = useAtomValue(shopsAtom);
+  const shops = useAtomValue(queries.shops);
   const saveDraft = useSaveOrderDraft(planId, useSetAtom(orderSaveFailedAtom));
   const form = useForm({ schema: OrderFormSchema, initialInput: editInputOf(order, shops) });
   /** The input last saved, or being saved: the same input is not saved twice. */
@@ -193,18 +193,18 @@ function useOrderEditForm(planId: string, order: Order) {
   const autofill = useOrderAutofill(form, () => void latestCommit());
 
   const subscriptionRef = useCallback(() => {
-    const selectedOrder = orderAtom({ planId, orderId: order.id });
+    const selectedOrder = derived.order({ planId, orderId: order.id });
     const update = () => {
       const currentOrder = store.get(selectedOrder);
       if (!currentOrder) return;
-      const next = editInputOf(currentOrder, store.get(shopsAtom));
+      const next = editInputOf(currentOrder, store.get(queries.shops));
       const json = inputKey(next);
       if (json === savedRef.current) return;
       savedRef.current = json;
       reset(form, { initialInput: next });
     };
     const unsubscribeOrder = store.sub(selectedOrder, update);
-    const unsubscribeShops = store.sub(shopsAtom, update);
+    const unsubscribeShops = store.sub(queries.shops, update);
     return () => {
       unsubscribeOrder();
       unsubscribeShops();
@@ -231,7 +231,7 @@ function OrderEditor({
   autofill: ReturnType<typeof useOrderAutofill>;
   commit: () => Promise<CommitResult>;
 }) {
-  const order = useAtomValue(orderAtom({ planId, orderId }));
+  const order = useAtomValue(derived.order({ planId, orderId }));
   return (
     <Box
       onBlur={(event) => {
@@ -273,8 +273,8 @@ function PendingOrderPreview({
   orderId: string;
   open: boolean;
 }) {
-  const order = useAtomValue(orderAtom({ planId, orderId }));
-  const shops = useAtomValue(shopsAtom);
+  const order = useAtomValue(derived.order({ planId, orderId }));
+  const shops = useAtomValue(queries.shops);
   const current = useFormInput(form);
   if (!order || open || inputKey(current) === inputKey(editInputOf(order, shops))) return null;
   return (
@@ -303,27 +303,27 @@ export type OrderRowProps = {
 export function OrderRow(props: OrderRowProps) {
   const { planId, orderId } = props;
   const key = { planId, orderId };
-  const order = useAtomValue(orderAtom(key));
+  const order = useAtomValue(derived.order(key));
   return order ? <LoadedRow {...props} order={order} /> : null;
 }
 
 function LoadedRow(props: OrderRowProps & { order: Order }) {
   const { planId, orderId, index, count, order } = props;
   const benefits = useAtomValue(
-    selectAtom(calculatedPlanAtom(planId), calculatedBenefits, deepEqual),
+    selectAtom(derived.calculatedPlan(planId), calculatedBenefits, deepEqual),
   );
   // Stable selector identity is required by Jotai; this file opts out of React Compiler.
   const pointsSelector = useMemo(() => pointsForOrder(order, benefits), [order, benefits]);
-  const points = useAtomValue(selectAtom(planResultAtom(planId), pointsSelector, deepEqual));
+  const points = useAtomValue(selectAtom(derived.planResult(planId), pointsSelector, deepEqual));
   const openSelector = useMemo(() => isOrderOpen(orderId), [orderId]);
-  const open = useAtomValue(selectAtom(openOrderIdAtom, openSelector));
-  const setOpenOrderId = useSetAtom(openOrderIdAtom);
-  const toggleHold = useSetAtom(toggleHoldAtom);
+  const open = useAtomValue(selectAtom(ui.openOrderId, openSelector));
+  const setOpenOrderId = useSetAtom(ui.openOrderId);
+  const toggleHold = useSetAtom(planOperations.toggleHold);
   const checkSpuLoss = useSpuLossNotice(planId);
-  const copyOrder = useSetAtom(copyOrderAtom);
-  const moveOrder = useSetAtom(moveOrderAtom);
+  const copyOrder = useSetAtom(planOperations.copyOrder);
+  const moveOrder = useSetAtom(planOperations.moveOrder);
   const save = useSaveOrderChange();
-  const savedShopName = useAtomValue(selectAtom(shopAtom(order?.shopId ?? ""), selectShopName));
+  const savedShopName = useAtomValue(selectAtom(derived.shop(order?.shopId ?? ""), selectShopName));
   const shopName = orderShopName(order, savedShopName);
   const { startDrag, rowMoved, focusAfterMoveRef, announce, handleHintId, holdHintId } =
     useListContext();
@@ -700,14 +700,14 @@ function ItemLines({
   /** A URL pasted into the first item's name or unit price. */
   onPasteUrl: (url: string) => void;
 }) {
-  const order = useAtomValue(orderAtom({ planId, orderId }));
+  const order = useAtomValue(derived.order({ planId, orderId }));
   const benefits = useAtomValue(
-    selectAtom(calculatedPlanAtom(planId), calculatedBenefits, deepEqual),
+    selectAtom(derived.calculatedPlan(planId), calculatedBenefits, deepEqual),
   );
   // Stable selector identity is required by Jotai; this file opts out of React Compiler.
   const pointsSelector = useMemo(() => pointsForOrder(order, benefits), [order, benefits]);
   const { itemPoints } = useAtomValue(
-    selectAtom(planResultAtom(planId), pointsSelector, deepEqual),
+    selectAtom(derived.planResult(planId), pointsSelector, deepEqual),
   );
   if (!order) return null;
   return (
