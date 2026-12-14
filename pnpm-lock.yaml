@@ -178,7 +178,7 @@ catalogs:
       version: 5.1.2
 
 overrides:
-  ws@8.21.0: 8.23.1
+  ws@8.21.0: 8.23.2
   sharp: '>=0.35.6'
   zod: '>=4.6.7'
   undici@7: '>=7.30.1 <8'
@@ -3905,6 +3905,18 @@ packages:
       utf-8-validate:
         optional: true
 
+  ws@8.23.2:
+    resolution: {integrity: sha512-k8Zc7HsqpROHbKpQHKLrwhmxCjtQjinQaM0+9KTmMvwl+kKvLKS3DZWvJYcBVcc1bRX0lo9T0zgVwmmclQ9V7g==}
+    engines: {node: '>=10.0.0'}
+    peerDependencies:
+      bufferutil: ^4.0.1
+      utf-8-validate: '>=5.0.2'
+    peerDependenciesMeta:
+      bufferutil:
+        optional: true
+      utf-8-validate:
+        optional: true
+
   xdg-basedir@5.1.0:
     resolution: {integrity: sha512-GCPAHLvrIH13+c0SuacwvRYj2SxJXQ4kaVTT5xgL3kPrz56XxkF21IGhjSE1+W0aw7gpBWRGXLCPnPby6lSpmQ==}
     engines: {node: '>=12'}
@@ -4209,7 +4221,7 @@ snapshots:
       miniflare: 5.20261113.0-beta(@types/node@26.6.4)
       unenv: 2.0.0-rc.24
       vite: '@voidzero-dev/vite-plus-core@8.3.8001(@types/node@26.6.4)(jiti@2.7.0)(typescript@7.0.2)(yaml@2.9.1)'
-      ws: 8.23.1
+      ws: 8.23.2
     transitivePeerDependencies:
       - '@types/node'
       - bufferutil
@@ -6516,7 +6528,7 @@ snapshots:
       sharp: 0.35.6(@types/node@26.6.4)
       undici: 7.30.1
       workerd: 1.20260930.2
-      ws: 8.23.1
+      ws: 8.23.2
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -6529,7 +6541,7 @@ snapshots:
       sharp: 0.35.6(@types/node@26.6.4)
       undici: 7.30.1
       workerd: 1.20261001.1
-      ws: 8.23.1
+      ws: 8.23.2
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -6542,7 +6554,7 @@ snapshots:
       sharp: 0.35.6(@types/node@26.6.4)
       undici: 7.30.1
       workerd: 1.20261113.1
-      ws: 8.23.1
+      ws: 8.23.2
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
       - '@types/node'
@@ -7247,6 +7259,8 @@ snapshots:
   ws@8.23.0: {}
 
   ws@8.23.1: {}
+
+  ws@8.23.2: {}
 
   xdg-basedir@5.1.0: {}
 
