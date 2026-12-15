@@ -75,8 +75,8 @@ async function renderSpu({
   month?: string;
   plans?: Plan[];
   spuMonths?: SpuMonth[];
-  /** `"settings"`: opened from the plan's settings. */
-  fromPlan?: boolean | "settings";
+  /** `"settings"`: opened from the plan's settings; `"board"`: from its 作戦ボード. */
+  fromPlan?: boolean | "settings" | "board";
   /** Holds the reading of the stored SPU until it settles. */
   read?: Promise<void>;
 } = {}) {
@@ -99,6 +99,11 @@ async function renderSpu({
     }),
     createRoute({
       getParentRoute: () => root,
+      path: "/board",
+      component: () => <h1>作戦ボード</h1>,
+    }),
+    createRoute({
+      getParentRoute: () => root,
       path: "/settings",
       component: () => <h1>共通設定</h1>,
     }),
@@ -107,7 +112,13 @@ async function renderSpu({
   const router = createRouter({
     routeTree: root.addChildren(routes),
     history: createMemoryHistory({
-      initialEntries: [fromPlan === "settings" ? `/plan/settings?id=${PLAN}` : "/settings"],
+      initialEntries: [
+        fromPlan === "settings"
+          ? `/plan/settings?id=${PLAN}`
+          : fromPlan === "board"
+            ? `/board?id=${PLAN}`
+            : "/settings",
+      ],
     }),
   });
   const screen = await render(
@@ -121,9 +132,11 @@ async function renderSpu({
     state:
       fromPlan === "settings"
         ? { spuFrom: { planId: PLAN, settings: true } }
-        : fromPlan
-          ? { spuFrom: { planId: PLAN } }
-          : {},
+        : fromPlan === "board"
+          ? { spuFrom: { planId: PLAN, board: true } }
+          : fromPlan
+            ? { spuFrom: { planId: PLAN } }
+            : {},
   });
   return Object.assign(screen, { router });
 }
@@ -327,6 +340,14 @@ test("opened from the plan's settings, it goes back to them", async () => {
     .toHaveLength(2);
   await screen.getByRole("link", { name: "プランの設定に戻る" }).last().click();
   await expect.element(screen.getByRole("heading", { name: "プランの設定" })).toBeVisible();
+  expect(screen.router.state.location.search).toEqual({ id: PLAN });
+});
+
+test("opened from the plan's board, it goes back to the board", async () => {
+  const screen = await renderSpu({ plans: [makePlan([], [order(0)])], fromPlan: "board" });
+  await expect.element(screen.getByRole("heading", { name: "10月の SPU" })).toBeVisible();
+  await screen.getByRole("link", { name: "作戦ボードに戻る" }).last().click();
+  await expect.element(screen.getByRole("heading", { name: "作戦ボード" })).toBeVisible();
   expect(screen.router.state.location.search).toEqual({ id: PLAN });
 });
 
