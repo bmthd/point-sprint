@@ -7,6 +7,8 @@ const PORT = 4173;
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
+  // Every core of the CI runner, where the default (half) leaves two of its four idle.
+  workers: process.env.CI ? "100%" : undefined,
   reporter: "list",
   use: { baseURL: `http://localhost:${PORT}`, trace: "retain-on-failure" },
   projects: [
