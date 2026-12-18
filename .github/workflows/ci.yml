@@ -124,14 +124,14 @@ jobs:
           retention-days: 90
       # Checks the workflows, and their scripts with shellcheck, at the versions in mise.dev.toml, even
       # when a step above failed.
-      - id: jactionlint
+      - id: arbitre
         if: ${{ !cancelled() }}
-        run: echo "path=$(mise which jactionlint)" >> "$GITHUB_OUTPUT"
+        run: echo "path=$(mise which arbitre)" >> "$GITHUB_OUTPUT"
       - name: Check workflows
         if: ${{ !cancelled() }}
-        uses: jdx/jactionlint@v2.3.0
+        uses: jdx/arbitre@v3.0.0
         with:
-          executable: ${{ steps.jactionlint.outputs.path }}
+          executable: ${{ steps.arbitre.outputs.path }}
 
   # The shards are split by the number of shards alone, so another shard is one more entry in the
   # matrix. The ruleset requires "Tests" below, not the shards.
