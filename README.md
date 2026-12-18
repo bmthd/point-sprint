@@ -16,12 +16,12 @@ pnpm --filter web exec playwright install chromium
 
 ## コマンド
 
-| コマンド                | すること                                      |
-| ----------------------- | --------------------------------------------- |
-| `pnpm dev`              | 開発サーバーを立てる                          |
-| `pnpm check:all`        | lint・整形・型・スペル・テスト。PR の前に通す |
-| `pnpm test:e2e`         | E2E テスト                                    |
-| `mise x -- jactionlint` | `.github` のワークフローの検査                |
+| コマンド            | すること                                      |
+| ------------------- | --------------------------------------------- |
+| `pnpm dev`          | 開発サーバーを立てる                          |
+| `pnpm check:all`    | lint・整形・型・スペル・テスト。PR の前に通す |
+| `pnpm test:e2e`     | E2E テスト                                    |
+| `mise x -- arbitre` | `.github` のワークフローの検査                |
 
 E2E はポート 4173 と 4174 を固定で使います。worktree を並べて走らせるときは、空くのを待ちます。
 
