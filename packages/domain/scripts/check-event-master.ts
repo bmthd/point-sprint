@@ -15,7 +15,9 @@ const leadDays = 7;
  * Collected from their pages (docs/event-master.md). Black Friday's page has shown the year's
  * campaign from its entry, which opened on 11-18 at the latest in 2020〜2026, and the campaign
  * ended on 11-27 at the latest. 楽天スーパーSALE runs from the 4th 20:00 to the 11th 01:59 of March,
- * June, September and December, and its page shows it from the entry, about 6 days before.
+ * June, September and December, and its page shows it from the entry, about 6 days before. 大感謝祭
+ * runs from 12-19 20:00, its entry opens two days before (2026: 12-17 10:00), and it ends on
+ * 12-24〜12-26 depending on the year (2026: 12-24 01:59), so it is due the day before it starts.
  */
 const supersale = (month: string): YearlyEvent => ({
   name: `楽天スーパーSALE（${Number(month)}月）`,
@@ -25,6 +27,7 @@ const supersale = (month: string): YearlyEvent => ({
 });
 const yearly: YearlyEvent[] = [
   { name: "ブラックフライデー", idPrefix: "black-friday-", due: "11-19", until: "11-27" },
+  { name: "楽天大感謝祭", idPrefix: "thanks-", due: "12-18", until: "12-26" },
   ...["03", "06", "09", "12"].map(supersale),
 ];
 const today = new Intl.DateTimeFormat("en-CA", {

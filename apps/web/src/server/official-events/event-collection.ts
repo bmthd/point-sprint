@@ -12,12 +12,13 @@ import {
   MARATHON_URL,
   SCHEDULE_URL,
   SUPERSALE_URL,
+  THANKS_URL,
   type CurrentRound,
   type PresaleWindow,
   type ScheduledRound,
 } from "./event-pages.ts";
 
-// Turns what was read from the marathon pages, the Black Friday page and the 楽天スーパーSALE page
+// Turns what was read from the marathon pages and the other shop-around campaigns' pages
 // (event-pages.ts) into rows of the event master (event-store.ts). A row is published only
 // when it passes the checks below; otherwise the row already published stays as it is, and the
 // reason goes into the run's message, where the operator finds it (docs/event-master.md).
@@ -358,6 +359,11 @@ type CampaignPage = {
   idPrefix: string;
   /** What the campaign's name holds, as 「ブラックフライデー」. */
   nameIncludes: string;
+  /**
+   * The row's name, when it is not the campaign's name: 大感謝祭's page names the campaign just
+   * 「大感謝祭」, and the row is 「楽天大感謝祭」, as the operator wrote it by hand for 2026.
+   */
+  name?: string;
   /** Details the page shows next to the campaign's, which are not read. */
   others?: (campaignName: string) => boolean;
 };
@@ -379,9 +385,17 @@ const SUPERSALE_PAGE: CampaignPage = {
   others: (campaignName) => campaignName.includes("楽天モバイル"),
 };
 
+const THANKS_PAGE: CampaignPage = {
+  label: "大感謝祭のページ",
+  url: THANKS_URL,
+  idPrefix: "thanks",
+  nameIncludes: "大感謝祭",
+  name: "楽天大感謝祭",
+};
+
 /**
  * The row to write for the round `page` shows, under the campaign's name (「楽天市場のブラックフライデー」,
- * 「楽天スーパーSALE」).
+ * 「楽天スーパーSALE」) or the page's fixed name (「楽天大感謝祭」).
  */
 function collectCampaignPage(
   page: CampaignPage,
@@ -421,7 +435,7 @@ function collectCampaignPage(
   const presale = input.presale ?? (kept ? { start: kept.start, end: kept.end } : undefined);
   const event = shopAroundEvent({
     id,
-    name: shown.campaignName,
+    name: page.name ?? shown.campaignName,
     period: shown.period,
     ...(shown.times ? { times: shown.times } : {}),
     maxRate: shown.maxRate,
@@ -462,4 +476,19 @@ export function collectSupersale(input: {
   const fetched = "error" in page ? page : { read: page.read.rounds };
   const presale = "read" in page ? page.read.presale : undefined;
   return collectCampaignPage(SUPERSALE_PAGE, { fetched, ...(presale ? { presale } : {}), ...rest });
+}
+
+/**
+ * The row to write for the 大感謝祭 the page shows: every December, from the entry two days before
+ * (2026: entry from 12-17 10:00, 12-19 20:00 to 12-24 01:59). The ラクマ特典 next to it has its own
+ * cap and is not part of the shop-around row.
+ */
+export function collectThanks(input: {
+  page: PageReading<readonly CurrentRound[]>;
+  today: string;
+  stored: ReadonlyMap<string, StoredEvent>;
+  newId: () => string;
+}): Collection {
+  const { page, ...rest } = input;
+  return collectCampaignPage(THANKS_PAGE, { fetched: page, ...rest });
 }

@@ -6,8 +6,8 @@ import { d1EventStore, lastCheckedAt, publishedEvents } from "./event-store.ts";
 import { memoryD1 } from "#/server/shared/memory-d1.ts";
 
 /**
- * October 2026's rounds, read while the marathon page showed the second one. The Black Friday page
- * and the 楽天スーパーSALE page are not served.
+ * October 2026's rounds, read while the marathon page showed the second one. The Black Friday page,
+ * the 楽天スーパーSALE page and the 大感謝祭 page are not served.
  */
 const readPages = async (): Promise<ReadPages> => ({
   schedule: {
@@ -40,11 +40,12 @@ const readPages = async (): Promise<ReadPages> => ({
   },
   blackFriday: { error: "HTTP 503" },
   supersale: { error: "HTTP 503" },
+  thanks: { error: "HTTP 503" },
   sourceHash: "0".repeat(64),
 });
-/** What every run here notes: the Black Friday page and the 楽天スーパーSALE page are not served. */
+/** What every run here notes: the campaign pages other than the marathon's are not served. */
 const NO_CAMPAIGN_PAGES =
-  "ブラックフライデーのページを取得できない（HTTP 503）\nスーパーSALE のページを取得できない（HTTP 503）";
+  "ブラックフライデーのページを取得できない（HTTP 503）\nスーパーSALE のページを取得できない（HTTP 503）\n大感謝祭のページを取得できない（HTTP 503）";
 
 const runs = (sqlite: DatabaseSync) =>
   sqlite.prepare("SELECT outcome, message FROM collection_runs ORDER BY id").all();
