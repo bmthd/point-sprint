@@ -1,6 +1,7 @@
 import type { OfficialEvent, Period } from "@workspaces/domain";
 
-// Reads Rakuten's marathon pages and its Black Friday page, which its CMS writes. Each reader looks for the few labels and
+// Reads Rakuten's marathon pages and the pages of its other shop-around campaigns (Black Friday,
+// 楽天スーパーSALE, 大感謝祭), which its CMS writes. Each reader looks for the few labels and
 // class names the facts sit under, and gives `undefined` for what it cannot find: the pages change
 // without notice, and a page read wrong must not reach the master (event-collection.ts).
 
@@ -13,6 +14,8 @@ export const BLACK_FRIDAY_URL = "https://event.rakuten.co.jp/campaign/point-up/b
  * 楽天モバイル users' own.
  */
 export const SUPERSALE_URL = "https://event.rakuten.co.jp/campaign/supersale/";
+/** Shows 大感謝祭's shop-around in the same campaign details, as 「キャンペーン名：大感謝祭」. */
+export const THANKS_URL = "https://event.rakuten.co.jp/campaign/thanks/";
 
 /** A round on the schedule page, as 「第二弾」 and its period. */
 export type ScheduledRound = { title: string; period: Period; times?: OfficialEvent["times"] };

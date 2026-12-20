@@ -6,6 +6,7 @@ import {
   checkEvent,
   collectMarathon,
   collectSupersale,
+  collectThanks,
   marathonEvent,
 } from "./event-collection.ts";
 import type { CurrentRound, ScheduledRound } from "./event-pages.ts";
@@ -396,4 +397,83 @@ test("holds back a 楽天スーパーSALE whose 先行セール is not the day b
   const { writes, outcome } = collectSupersaleWith({ presale: late });
   expect(outcome).toBe("warning");
   expect(writes.map((write) => write.status)).toEqual(["pending"]);
+});
+
+// 2026's 大感謝祭, as its page shows it: the campaign's name is just 「大感謝祭」.
+const thanksRound: CurrentRound = {
+  campaignName: "大感謝祭",
+  period: { start: "2026-12-19", end: "2026-12-24" },
+  times: { start: "20:00", end: "01:59" },
+  maxRate: 10,
+  cap: 7000,
+};
+
+test("publishes the 大感謝祭 shop-around as 「楽天大感謝祭」", () => {
+  const { writes, outcome } = collectThanks({
+    page: { read: [thanksRound] },
+    today: "2026-12-17",
+    stored: new Map(),
+    newId: idSequence(),
+  });
+  expect(outcome).toBe("ok");
+  expect(writes).toMatchObject([
+    {
+      status: "published",
+      sourceUrl: "https://event.rakuten.co.jp/campaign/thanks/",
+      event: {
+        id: "thanks-2026-12-19",
+        name: "楽天大感謝祭",
+        period: { start: "2026-12-19", end: "2026-12-24" },
+        times: { start: "20:00", end: "01:59" },
+      },
+    },
+  ]);
+  const [benefit] = writes[0]?.event.benefits ?? [];
+  if (benefit?.kind !== "shop-around") throw new Error("no shop-around");
+  expect(benefit.params.cap).toBe(7000);
+  expect(benefit.params.tiers.at(-1)).toEqual({ minShops: 10, rate: 9 });
+});
+
+test("does not warn when the 大感謝祭 page shows no round or cannot be fetched", () => {
+  const collect = (page: PageReading<CurrentRound[]>) =>
+    collectThanks({ page, today: "2026-12-17", stored: new Map(), newId: idSequence() });
+  expect(collect({ read: [] })).toEqual({
+    writes: [],
+    outcome: "ok",
+    notes: ["大感謝祭のページに開催中・開催直前の回がない"],
+  });
+  expect(collect({ error: "HTTP 404" }).outcome).toBe("ok");
+});
+
+test("warns about a 大感謝祭 page whose campaign is named otherwise", () => {
+  const { writes, outcome, notes } = collectThanks({
+    page: { read: [{ ...thanksRound, campaignName: "お買い物マラソン" }] },
+    today: "2026-12-17",
+    stored: new Map(),
+    newId: idSequence(),
+  });
+  expect(outcome).toBe("warning");
+  expect(notes).toEqual(["大感謝祭のページのキャンペーン名が「お買い物マラソン」"]);
+  expect(writes).toEqual([]);
+});
+
+test("leaves the 大感謝祭 row the operator wrote by hand and locked", () => {
+  const [first] = collectThanks({
+    page: { read: [thanksRound] },
+    today: "2026-12-17",
+    stored: new Map(),
+    newId: idSequence(),
+  }).writes;
+  if (!first) throw new Error("not written");
+  const stored = new Map<string, StoredEvent>([
+    [first.event.id, { event: first.event, status: "published", locked: true }],
+  ]);
+  const { writes, notes } = collectThanks({
+    page: { read: [{ ...thanksRound, cap: 5000 }] },
+    today: "2026-12-20",
+    stored,
+    newId: idSequence(),
+  });
+  expect(writes).toEqual([]);
+  expect(notes).toEqual(["thanks-2026-12-19: 固定されているので更新しない"]);
 });
