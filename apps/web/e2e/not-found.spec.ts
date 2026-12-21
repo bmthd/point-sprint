@@ -16,3 +16,9 @@ for (const path of ["/no-such-page", "/help/no-such-page"]) {
     await notFound.goToTop();
   });
 }
+
+test("/guides/marathon-points redirects to the guide on marathon points", async ({ request }) => {
+  const response = await request.get("/guides/marathon-points", { maxRedirects: 0 });
+  expect(response.status()).toBe(301);
+  expect(response.headers()["location"]).toContain("/guides/how-much-to-buy");
+});

@@ -5,6 +5,7 @@ import { collectEvents } from "./server/official-events/collect-events.ts";
 import { devMigrated } from "./server/shared/dev-migrations.worker.ts";
 import { d1EventStore } from "./server/official-events/event-store.ts";
 import { topPageFromCache } from "./server/official-events/top-page-cache.worker.ts";
+import { redirectResponse } from "./server/shared/redirects.ts";
 
 // The Worker's entry (`entrypoint` in cloudflare.config.ts): Start's default handler, with the top
 // page kept in the cache until the events change, the cron that collects the official events
@@ -16,6 +17,8 @@ const start = createServerEntry({ fetch: createStartHandler(defaultStreamHandler
 
 export default {
   fetch(request: Request, _env: unknown, ctx: ExecutionContext) {
+    const redirect = redirectResponse(request);
+    if (redirect) return redirect;
     return topPageFromCache(request, ctx, (rendered, topPage) =>
       start.fetch(rendered, { context: { topPage } }),
     );
