@@ -1,7 +1,9 @@
 # Audits the production dependencies apart from CI, so an advisory published today fails no pull
-# request that leaves the lockfile alone. A run on a schedule or on main that finds one opens an
-# issue. A pull request that changes the lockfile shows the result as a check the ruleset does not
-# require.
+# request that did not bring it in. A pull request that changes the lockfile is audited against
+# its base and fails only on the vulnerabilities it adds, as a check the ruleset does not
+# require. A run on a schedule or on main audits the whole lockfile: finding a vulnerability
+# opens an issue, or updates the open one when the set of vulnerabilities changes, and finding
+# none closes it.
 name: Audit
 
 on:
@@ -13,10 +15,13 @@ on:
     paths:
       - pnpm-lock.yaml
       - .github/workflows/audit.yml
+      - .github/scripts/audit.ts
   push:
     branches: [main]
     paths:
       - pnpm-lock.yaml
+      - .github/workflows/audit.yml
+      - .github/scripts/audit.ts
 
 concurrency:
   group: audit-${{ github.ref }}
@@ -37,36 +42,78 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
+      # The base lockfile, to audit the pull request against. Only the lockfile is read.
+      - if: github.event_name == 'pull_request'
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .audit-base
+          sparse-checkout: /pnpm-lock.yaml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       # pnpm audit reads only the lockfile, so it needs no install.
       - uses: $/.github/actions/setup
       - id: audit
         name: Audit production dependencies
-        # A failed audit fails the step, not only `tee`.
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          args=(--report "$RUNNER_TEMP/audit.md")
+          if [ "$EVENT" = pull_request ]; then
+            args+=(--base .audit-base/pnpm-lock.yaml)
+          fi
+          node .github/scripts/audit.ts "${args[@]}"
+      # A failure for any other reason also opens the issue, which links to this run's log.
+      # While the issue is open, a changed set of vulnerabilities rewrites its body and is
+      # added as a comment, so it is not missed; the same set again says nothing, so the
+      # daily run does not comment every day.
+      - name: Open an issue or update the open one
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || github.event_name == 'push') && steps.audit.outputs.result != 'clean' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: 依存パッケージの脆弱性を直す
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FINGERPRINT: ${{ steps.audit.outputs.fingerprint }}
         run: |
           set -o pipefail
-          pnpm audit --prod 2>&1 | tee "$RUNNER_TEMP/audit.txt"
-      # A failure for any other reason also opens the issue, which links to this run's log.
-      - name: Open an issue
-        if: ${{ failure() && github.event_name != 'pull_request' }}
+          marker="<!-- audit-fingerprint: $FINGERPRINT -->"
+          {
+            echo "$marker"
+            echo
+            cat "$RUNNER_TEMP/audit.md" 2>/dev/null ||
+              echo "監査の結果を取得できませんでした。ワークフローのログを確かめてください。"
+            echo
+            echo "検知したワークフロー: $RUN_URL"
+          } > "$RUNNER_TEMP/issue.md"
+          open=$(gh issue list --state open --search "\"$TITLE\" in:title" \
+            --json number,title,body \
+            --jq '[.[] | select(.title == env.TITLE)] | first // empty | @json')
+          if [ -z "$open" ]; then
+            gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"
+            exit 0
+          fi
+          number=$(jq -r .number <<< "$open")
+          if jq -r .body <<< "$open" | grep -qF "$marker"; then
+            echo "The open issue already reports the same vulnerabilities."
+            exit 0
+          fi
+          gh issue edit "$number" --body-file "$RUNNER_TEMP/issue.md"
+          gh issue comment "$number" --body-file "$RUNNER_TEMP/issue.md"
+      # Only a run that audited the whole lockfile and found nothing closes the issue: a
+      # pull request, a manual run, or a failed audit leaves it as it is.
+      - name: Close the issue
+        if: ${{ (github.event_name == 'schedule' || github.event_name == 'push') && steps.audit.outputs.result == 'clean' }}
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TITLE: 依存パッケージの脆弱性を直す
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          open=$(gh issue list --state open --search "\"$TITLE\" in:title" --json title \
-            --jq '[.[] | select(.title == env.TITLE)] | length')
-          if [ "$open" != "0" ]; then
-            echo "An issue is already open."
-            exit 0
-          fi
-          gh issue create --title "$TITLE" --body "$(cat <<EOF
-          \`pnpm audit --prod\` が本番の依存パッケージに脆弱性を見つけました。修正された版へ上げるか、上げられないときは \`pnpm-workspace.yaml\` の \`overrides\` で版を指定してください。
-
-          \`\`\`text
-          $(head -c 60000 "$RUNNER_TEMP/audit.txt" 2>/dev/null)
-          \`\`\`
-
-          検知したワークフロー: $RUN_URL
-          EOF
-          )"
+          set -o pipefail
+          gh issue list --state open --search "\"$TITLE\" in:title" --json number,title \
+            --jq '[.[] | select(.title == env.TITLE) | .number][]' |
+            while read -r number; do
+              gh issue close "$number" \
+                --comment "本番の依存パッケージに脆弱性が無くなったので閉じます。検知したワークフロー: $RUN_URL"
+            done
