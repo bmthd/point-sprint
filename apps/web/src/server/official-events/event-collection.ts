@@ -10,15 +10,18 @@ import * as v from "valibot";
 import {
   BLACK_FRIDAY_URL,
   MARATHON_URL,
+  NEWYEAR_POINTUP_URL,
   SCHEDULE_URL,
   SUPERSALE_URL,
   THANKS_URL,
   type CurrentRound,
   type PresaleWindow,
   type ScheduledRound,
+  type SpendTiersRound,
 } from "./event-pages.ts";
 
-// Turns what was read from the marathon pages and the other shop-around campaigns' pages
+// Turns what was read from the marathon pages, the other shop-around campaigns' pages and the
+// 新春ポイントアップ祭 page
 // (event-pages.ts) into rows of the event master (event-store.ts). A row is published only
 // when it passes the checks below; otherwise the row already published stays as it is, and the
 // reason goes into the run's message, where the operator finds it (docs/event-master.md).
@@ -70,6 +73,21 @@ export function checkEvent(event: OfficialEvent): string[] {
   const days = daysBetween(event.period.start, event.period.end);
   if (!(days >= 2 && days <= 14)) problems.push(`期間が ${days} 日`);
   for (const benefit of event.benefits) {
+    if (benefit.kind === "spend-tiers") {
+      // The pages count the usual 1倍 in; the tiers leave it out.
+      const maxRate = Math.max(...benefit.params.tiers.map((tier) => tier.rate)) + 1;
+      if (!(maxRate >= 1 && maxRate <= 20)) problems.push(`倍率が最大 ${maxRate} 倍`);
+      const { cap } = benefit.params;
+      if (cap !== undefined && !(cap >= 1000 && cap <= 100_000)) problems.push(`上限が ${cap}`);
+      const ascending = benefit.params.tiers.every(
+        (tier, index, tiers) =>
+          index === 0 ||
+          (tier.minAmount > (tiers[index - 1]?.minAmount ?? 0) &&
+            tier.rate > (tiers[index - 1]?.rate ?? 0)),
+      );
+      if (!ascending) problems.push("段階が金額・倍率の順になっていない");
+      continue;
+    }
     if (benefit.kind !== "shop-around") continue;
     // The pages count the usual 1倍 in; the tiers leave it out.
     const maxRate = Math.max(...benefit.params.tiers.map((tier) => tier.rate)) + 1;
@@ -491,4 +509,62 @@ export function collectThanks(input: {
 }): Collection {
   const { page, ...rest } = input;
   return collectCampaignPage(THANKS_PAGE, { fetched: page, ...rest });
+}
+
+const spendTiersOf = (event: OfficialEvent | undefined) => {
+  const benefit = event?.benefits.find((candidate) => candidate.kind === "spend-tiers");
+  return benefit?.kind === "spend-tiers" ? benefit : undefined;
+};
+
+/**
+ * The row to write for the 新春ポイントアップ祭 the page shows: every year from the entry in late
+ * December (2027's round: entry from 2026-12-26 10:00) to 01-03, its rate set by the total spent
+ * over its days (docs/event-master.md). The page keeps showing the last round for the rest of the
+ * year, which is no warning once it has ended, and neither is a page that cannot be fetched.
+ */
+export function collectNewyearPointup(input: {
+  page: PageReading<SpendTiersRound | undefined>;
+  today: string;
+  stored: ReadonlyMap<string, StoredEvent>;
+  newId: () => string;
+}): Collection {
+  const { page, today, stored, newId } = input;
+  const log: RunLog = { notes: [], outcome: "ok" };
+  if ("error" in page) {
+    log.notes.push(`新春ポイントアップ祭のページを取得できない（${page.error}）`);
+    return { writes: [], ...log };
+  }
+  const shown = page.read;
+  if (!shown) {
+    log.notes.push("新春ポイントアップ祭のページに開催中・開催直前の回がない");
+    return { writes: [], ...log };
+  }
+  if (shown.period.end < today) return { writes: [], ...log };
+  const id = `newyear-pointup-${shown.period.start}`;
+  const existing = stored.get(id);
+  if (heldByOperator(id, existing, log)) return { writes: [], ...log };
+  const benefit: Benefit = {
+    id: spendTiersOf(existing?.event)?.id ?? newId(),
+    kind: "spend-tiers",
+    category: "campaign",
+    label: "新春ポイントアップ祭",
+    enabled: true,
+    amountBasis: "tax-excluded",
+    capScope: "campaign",
+    sharedKey: id,
+    conditions: { dateRule: { type: "range", ...shown.period } },
+    params: { tiers: shown.tiers, cap: shown.cap, roundingUnit: "item" },
+  };
+  const event: OfficialEvent = {
+    id,
+    name: "新春ポイントアップ祭",
+    period: { ...shown.period },
+    ...(shown.times ? { times: { ...shown.times } } : {}),
+    benefits: [benefit],
+  };
+  const write = checkedWrite(
+    { event, existing, sourceUrl: NEWYEAR_POINTUP_URL, noted: (change) => `${id}: ${change}` },
+    log,
+  );
+  return { writes: write ? [write] : [], ...log };
 }

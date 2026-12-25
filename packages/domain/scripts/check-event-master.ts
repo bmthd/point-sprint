@@ -18,6 +18,8 @@ const leadDays = 7;
  * June, September and December, and its page shows it from the entry, about 6 days before. 大感謝祭
  * runs from 12-19 20:00, its entry opens two days before (2026: 12-17 10:00), and it ends on
  * 12-24〜12-26 depending on the year (2026: 12-24 01:59), so it is due the day before it starts.
+ * 新春ポイントアップ祭 runs 01-01〜01-03 and its entry opens in late December (2027's round:
+ * 2026-12-26 10:00), so it is due the day after the entry opens and watched until it ends.
  */
 const supersale = (month: string): YearlyEvent => ({
   name: `楽天スーパーSALE（${Number(month)}月）`,
@@ -28,6 +30,7 @@ const supersale = (month: string): YearlyEvent => ({
 const yearly: YearlyEvent[] = [
   { name: "ブラックフライデー", idPrefix: "black-friday-", due: "11-19", until: "11-27" },
   { name: "楽天大感謝祭", idPrefix: "thanks-", due: "12-18", until: "12-26" },
+  { name: "新春ポイントアップ祭", idPrefix: "newyear-pointup-", due: "12-27", until: "01-03" },
   ...["03", "06", "09", "12"].map(supersale),
 ];
 const today = new Intl.DateTimeFormat("en-CA", {

@@ -54,3 +54,34 @@ test("an event held several times a year is missing in each season it lacks", ()
   expect(missingYearlyEvents([held], [june, december], "2026-06-05")).toEqual([]);
   expect(missingYearlyEvents([held], [june, december], "2026-12-03")).toEqual([december]);
 });
+
+const newyearPointup = {
+  name: "新春ポイントアップ祭",
+  idPrefix: "newyear-pointup-",
+  due: "12-27",
+  until: "01-03",
+};
+
+test("a yearly event whose window crosses the year is missing in December and in January", () => {
+  const lastYear = {
+    ...event("2026-01-01", "2026-01-03"),
+    id: "newyear-pointup-2026-01-01",
+  };
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2026-12-26")).toEqual([]);
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2026-12-27")).toEqual([
+    newyearPointup,
+  ]);
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2027-01-03")).toEqual([
+    newyearPointup,
+  ]);
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2027-01-04")).toEqual([]);
+});
+
+test("next year's event in the master is not missing in December", () => {
+  const nextYear = {
+    ...event("2027-01-01", "2027-01-03"),
+    id: "newyear-pointup-2027-01-01",
+  };
+  expect(missingYearlyEvents([nextYear], [newyearPointup], "2026-12-27")).toEqual([]);
+  expect(missingYearlyEvents([nextYear], [newyearPointup], "2027-01-01")).toEqual([]);
+});

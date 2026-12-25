@@ -1,7 +1,7 @@
 import type { OfficialEvent, Period } from "@workspaces/domain";
 
-// Reads Rakuten's marathon pages and the pages of its other shop-around campaigns (Black Friday,
-// 楽天スーパーSALE, 大感謝祭), which its CMS writes. Each reader looks for the few labels and
+// Reads Rakuten's marathon pages, the pages of its other shop-around campaigns (Black Friday,
+// 楽天スーパーSALE, 大感謝祭) and the 新春ポイントアップ祭 page, which its CMS writes. Each reader looks for the few labels and
 // class names the facts sit under, and gives `undefined` for what it cannot find: the pages change
 // without notice, and a page read wrong must not reach the master (event-collection.ts).
 
@@ -16,6 +16,8 @@ export const BLACK_FRIDAY_URL = "https://event.rakuten.co.jp/campaign/point-up/b
 export const SUPERSALE_URL = "https://event.rakuten.co.jp/campaign/supersale/";
 /** Shows 大感謝祭's shop-around in the same campaign details, as 「キャンペーン名：大感謝祭」. */
 export const THANKS_URL = "https://event.rakuten.co.jp/campaign/thanks/";
+/** Shows 新春ポイントアップ祭, whose rate is set by the total spent, in the same campaign details. */
+export const NEWYEAR_POINTUP_URL = "https://event.rakuten.co.jp/newyear/campaign/pointup/";
 
 /** A round on the schedule page, as 「第二弾」 and its period. */
 export type ScheduledRound = { title: string; period: Period; times?: OfficialEvent["times"] };
@@ -150,5 +152,62 @@ export function readPresale(html: string): PresaleWindow | undefined {
   return {
     start: `${read.period.start}T${read.times.start}+09:00`,
     end: `${read.period.end}T${read.times.end}+09:00`,
+  };
+}
+
+/** The round the 新春ポイントアップ祭 page shows, its rate set by the total spent over its days. */
+export type SpendTiersRound = {
+  period: Period;
+  times?: OfficialEvent["times"];
+  /** 「合計額の下限（円）→ 上乗せの倍率」, the usual 1倍 left out, in the order the page lists them. */
+  tiers: { minAmount: number; rate: number }[];
+  /** 「獲得上限ポイント数」. */
+  cap: number;
+};
+
+/**
+ * The 新春ポイントアップ祭 round in the page's campaign details, or `undefined` when they cannot
+ * be read. The page keeps showing the last round for the rest of the year; the caller drops a
+ * round that has ended. 2027's round, as the page showed it on 2026-12-25: entry from
+ * 2026-12-26 10:00, ポイントアップ期間 2027-01-01 00:00〜2027-01-03 23:59, and in 「特典内容」
+ * 「5,000円(税込)以上でポイント2倍(通常ポイント1倍+特典ポイント1倍)」 up to
+ * 「45,000円(税込)以上でポイント7倍(通常ポイント1倍+特典ポイント6倍)」, cap 5,000.
+ */
+export function readSpendTiersRound(html: string): SpendTiersRound | undefined {
+  const page = withoutComments(html);
+  if (!page.includes("新春ポイントアップ祭")) return undefined;
+  const periodGroup = detailGroup(page, "ポイントアップ期間");
+  const benefitGroup = detailGroup(page, "キャンペーン特典");
+  if (!periodGroup || !benefitGroup) return undefined;
+  // The group may list the entry period above it; the ポイントアップ期間 is the last period in it.
+  const periodText = textOf(periodGroup);
+  const { period, times } =
+    periodOf(periodText.slice(periodText.lastIndexOf("ポイントアップ期間")).slice(0, 80)) ?? {};
+  const tiers = [
+    ...textOf(benefitGroup).matchAll(
+      /([\d,]+)円[（(]税込[）)]以上でポイント(\d+)倍[（(]通常ポイント1倍\+特典ポイント(\d+)倍[）)]/g,
+    ),
+  ].map(([, amount = "", total = "", bonus = ""]) => ({
+    minAmount: toNumber(amount) ?? Number.NaN,
+    total: Number(total),
+    rate: Number(bonus),
+  }));
+  // 「獲得上限ポイント数」 and, in the paragraph after it, 「5,000ポイント(期間限定)」. It may sit
+  // in the benefit group or in a group of its own after it.
+  const capText = textOf(benefitGroup) + textOf(detailGroup(page, "獲得上限ポイント数") ?? "");
+  const cap = toNumber(/獲得上限ポイント数\s*([\d,]+)ポイント/.exec(capText)?.[1]);
+  const ascending = tiers.every(
+    (tier, index) =>
+      tier.total === tier.rate + 1 &&
+      (index === 0 ||
+        (tier.minAmount > (tiers[index - 1]?.minAmount ?? 0) &&
+          tier.rate > (tiers[index - 1]?.rate ?? 0))),
+  );
+  if (!period || tiers.length === 0 || !ascending || cap === undefined) return undefined;
+  return {
+    period,
+    ...(times ? { times } : {}),
+    tiers: tiers.map(({ minAmount, rate }) => ({ minAmount, rate })),
+    cap,
   };
 }

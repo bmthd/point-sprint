@@ -5,11 +5,12 @@ import {
   type StoredEvent,
   checkEvent,
   collectMarathon,
+  collectNewyearPointup,
   collectSupersale,
   collectThanks,
   marathonEvent,
 } from "./event-collection.ts";
-import type { CurrentRound, ScheduledRound } from "./event-pages.ts";
+import type { CurrentRound, ScheduledRound, SpendTiersRound } from "./event-pages.ts";
 
 const idSequence = () => {
   let next = 0;
@@ -476,4 +477,81 @@ test("leaves the 大感謝祭 row the operator wrote by hand and locked", () => 
   });
   expect(writes).toEqual([]);
   expect(notes).toEqual(["thanks-2026-12-19: 固定されているので更新しない"]);
+});
+
+// 2027's 新春ポイントアップ祭, as its page showed it on 2026-12-25 (entry from 2026-12-26 10:00).
+const newyearRound: SpendTiersRound = {
+  period: { start: "2027-01-01", end: "2027-01-03" },
+  times: { start: "00:00", end: "23:59" },
+  tiers: [
+    { minAmount: 5000, rate: 1 },
+    { minAmount: 10000, rate: 2 },
+    { minAmount: 30000, rate: 4 },
+    { minAmount: 45000, rate: 6 },
+  ],
+  cap: 5000,
+};
+
+test("publishes the 新春ポイントアップ祭 spend tiers", () => {
+  const { writes, outcome } = collectNewyearPointup({
+    page: { read: newyearRound },
+    today: "2026-12-26",
+    stored: new Map(),
+    newId: idSequence(),
+  });
+  expect(outcome).toBe("ok");
+  expect(writes).toMatchObject([
+    {
+      status: "published",
+      sourceUrl: "https://event.rakuten.co.jp/newyear/campaign/pointup/",
+      event: {
+        id: "newyear-pointup-2027-01-01",
+        name: "新春ポイントアップ祭",
+        period: { start: "2027-01-01", end: "2027-01-03" },
+        times: { start: "00:00", end: "23:59" },
+      },
+    },
+  ]);
+  const [benefit] = writes[0]?.event.benefits ?? [];
+  if (benefit?.kind !== "spend-tiers") throw new Error("no spend-tiers");
+  expect(benefit.label).toBe("新春ポイントアップ祭");
+  expect(benefit.sharedKey).toBe("newyear-pointup-2027-01-01");
+  expect(benefit.params).toEqual({ tiers: newyearRound.tiers, cap: 5000, roundingUnit: "item" });
+});
+
+test("does not warn when the 新春ポイントアップ祭 page shows last year's round, no round, or cannot be fetched", () => {
+  const collect = (page: PageReading<SpendTiersRound | undefined>) =>
+    collectNewyearPointup({ page, today: "2026-10-15", stored: new Map(), newId: idSequence() });
+  expect(
+    collect({
+      read: { ...newyearRound, period: { start: "2026-01-01", end: "2026-01-03" } },
+    }),
+  ).toEqual({ writes: [], outcome: "ok", notes: [] });
+  expect(collect({ read: undefined })).toEqual({
+    writes: [],
+    outcome: "ok",
+    notes: ["新春ポイントアップ祭のページに開催中・開催直前の回がない"],
+  });
+  expect(collect({ error: "HTTP 404" }).outcome).toBe("ok");
+});
+
+test("leaves the 新春ポイントアップ祭 row the operator wrote by hand and locked", () => {
+  const [first] = collectNewyearPointup({
+    page: { read: newyearRound },
+    today: "2026-12-26",
+    stored: new Map(),
+    newId: idSequence(),
+  }).writes;
+  if (!first) throw new Error("not written");
+  const stored = new Map<string, StoredEvent>([
+    [first.event.id, { event: first.event, status: "published", locked: true }],
+  ]);
+  const { writes, notes } = collectNewyearPointup({
+    page: { read: { ...newyearRound, cap: 3000 } },
+    today: "2027-01-01",
+    stored,
+    newId: idSequence(),
+  });
+  expect(writes).toEqual([]);
+  expect(notes).toEqual(["newyear-pointup-2027-01-01: 固定されているので更新しない"]);
 });
