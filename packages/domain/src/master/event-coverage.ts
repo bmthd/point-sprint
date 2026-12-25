@@ -27,25 +27,29 @@ export function eventMasterRunsOut(
 export type YearlyEvent = { name: string; idPrefix: string; due: string; until: string };
 
 /**
- * The yearly events that the master lacks this year, from their `due` to their `until` (`MM-DD`,
- * both in `today`'s year), as no event of theirs overlaps those days: the collection did not pick
- * them up, and the operator has to add them.
+ * The yearly events that the master lacks this year, from their `due` to their `until` (`MM-DD`),
+ * as no event of theirs overlaps those days: the collection did not pick them up, and the operator
+ * has to add them. An `until` before the `due` runs into the next year, as 新春ポイントアップ祭's
+ * 12-27 to 01-03: the window holding `today` is the one that started in December, whether `today`
+ * is in its December or its January.
  */
 export function missingYearlyEvents(
   events: OfficialEvent[],
   yearly: readonly YearlyEvent[],
   today: string,
 ): YearlyEvent[] {
-  const year = today.slice(0, 4);
+  const year = Number(today.slice(0, 4));
+  const monthDay = today.slice(5);
   return yearly.filter(({ idPrefix, due, until }) => {
-    const [from, to] = [`${year}-${due}`, `${year}-${until}`];
-    return (
-      from <= today &&
-      today <= to &&
-      !events.some(
-        (event) =>
-          event.id.startsWith(idPrefix) && event.period.start <= to && from <= event.period.end,
-      )
+    const wraps = until < due;
+    if (wraps ? monthDay < due && monthDay > until : monthDay < due || monthDay > until) {
+      return false;
+    }
+    const fromYear = wraps && monthDay <= until ? year - 1 : year;
+    const [from, to] = [`${fromYear}-${due}`, `${wraps ? fromYear + 1 : fromYear}-${until}`];
+    return !events.some(
+      (event) =>
+        event.id.startsWith(idPrefix) && event.period.start <= to && from <= event.period.end,
     );
   });
 }

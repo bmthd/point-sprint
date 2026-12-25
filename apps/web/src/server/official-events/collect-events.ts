@@ -6,6 +6,7 @@ import {
   type StoredEvent,
   collectBlackFriday,
   collectMarathon,
+  collectNewyearPointup,
   collectSupersale,
   collectThanks,
 } from "./event-collection.ts";
@@ -13,8 +14,10 @@ import {
   BLACK_FRIDAY_URL,
   type CurrentRound,
   MARATHON_URL,
+  NEWYEAR_POINTUP_URL,
   type PresaleWindow,
   SCHEDULE_URL,
+  type SpendTiersRound,
   SUPERSALE_URL,
   THANKS_URL,
   type ScheduledRound,
@@ -22,6 +25,7 @@ import {
   readSchedule,
   readPresale,
   readShownRounds,
+  readSpendTiersRound,
 } from "./event-pages.ts";
 
 /** Where the collection keeps the event master (event-store.ts for D1). */
@@ -55,20 +59,21 @@ async function sha256(text: string): Promise<string> {
 
 const severity: Record<RunOutcome, number> = { ok: 0, warning: 1, failed: 2 };
 
-/** What a run read from the five pages. */
+/** What a run read from the six pages. */
 export type ReadPages = {
   schedule: PageReading<ScheduledRound[]>;
   marathon: PageReading<CurrentRound | undefined>;
   blackFriday: PageReading<CurrentRound[]>;
   supersale: PageReading<{ rounds: CurrentRound[]; presale?: PresaleWindow }>;
   thanks: PageReading<CurrentRound[]>;
+  newyearPointup: PageReading<SpendTiersRound | undefined>;
   /** The SHA-256 of the pages as fetched, so two runs can tell whether the pages changed. */
   sourceHash: string;
 };
 
 /**
- * Fetches the schedule page, the marathon page, the Black Friday page, the 楽天スーパーSALE page
- * and the 大感謝祭 page, five requests a run, and reads them.
+ * Fetches the schedule page, the marathon page, the Black Friday page, the 楽天スーパーSALE page,
+ * the 大感謝祭 page and the 新春ポイントアップ祭 page, six requests a run, and reads them.
  */
 async function fetchPages(): Promise<ReadPages> {
   /** The page, or why it could not be fetched. */
@@ -86,8 +91,9 @@ async function fetchPages(): Promise<ReadPages> {
     get(BLACK_FRIDAY_URL),
     get(SUPERSALE_URL),
     get(THANKS_URL),
+    get(NEWYEAR_POINTUP_URL),
   ]);
-  const [schedule, marathon, blackFriday, supersale, thanks] = fetched;
+  const [schedule, marathon, blackFriday, supersale, thanks, newyearPointup] = fetched;
   const read = <T>(
     page: { html: string } | { error: string },
     reader: (html: string) => T,
@@ -101,6 +107,7 @@ async function fetchPages(): Promise<ReadPages> {
       return { rounds: readShownRounds(html), ...(presale ? { presale } : {}) };
     }),
     thanks: read(thanks, readShownRounds),
+    newyearPointup: read(newyearPointup, readSpendTiersRound),
     sourceHash: await sha256(fetched.map((page) => ("html" in page ? page.html : "")).join("")),
   };
 }
@@ -121,7 +128,8 @@ export async function collectEvents({
   newId?: () => string;
 }): Promise<RunOutcome> {
   const startedAt = now().toISOString();
-  const { schedule, marathon, blackFriday, supersale, thanks, sourceHash } = await readPages();
+  const { schedule, marathon, blackFriday, supersale, thanks, newyearPointup, sourceHash } =
+    await readPages();
   if ("error" in schedule) {
     const message = `スケジュールのページを取得できない（${schedule.error}）`;
     await store.logRun({ startedAt, outcome: "failed", message, sourceHash: undefined });
@@ -134,6 +142,7 @@ export async function collectEvents({
     collectBlackFriday({ page: blackFriday, today, stored, newId }),
     collectSupersale({ page: supersale, today, stored, newId }),
     collectThanks({ page: thanks, today, stored, newId }),
+    collectNewyearPointup({ page: newyearPointup, today, stored, newId }),
   ];
   const outcome = collections
     .map((collection) => collection.outcome)
