@@ -68,12 +68,8 @@ test("a yearly event whose window crosses the year is missing in December and in
     id: "newyear-pointup-2026-01-01",
   };
   expect(missingYearlyEvents([lastYear], [newyearPointup], "2026-12-26")).toEqual([]);
-  expect(missingYearlyEvents([lastYear], [newyearPointup], "2026-12-27")).toEqual([
-    newyearPointup,
-  ]);
-  expect(missingYearlyEvents([lastYear], [newyearPointup], "2027-01-03")).toEqual([
-    newyearPointup,
-  ]);
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2026-12-27")).toEqual([newyearPointup]);
+  expect(missingYearlyEvents([lastYear], [newyearPointup], "2027-01-03")).toEqual([newyearPointup]);
   expect(missingYearlyEvents([lastYear], [newyearPointup], "2027-01-04")).toEqual([]);
 });
 
