@@ -35,7 +35,7 @@
     "@cloudflare/vite-plugin": "2.0.0-beta.v.17",
     "@expo-google-fonts/noto-sans-jp": "0.4.4",
     "@playwright/test": "1.63.0",
-    "@types/node": "26.6.4",
+    "@types/node": "26.6.12",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@types/subset-font": "2.3.0",
