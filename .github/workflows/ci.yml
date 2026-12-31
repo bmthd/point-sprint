@@ -52,7 +52,7 @@ jobs:
       # a new entry, as an entry cannot be replaced, and restores the newest one. Restored after the
       # install, which may rewrite node_modules. A failed job keeps nothing.
       - name: Restore the task results
-        uses: actions/cache@v4.3.0
+        uses: actions/cache@v6.1.0
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-quality-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -117,7 +117,7 @@ jobs:
           fi
       - name: Keep the bundle size
         if: github.event_name == 'push' && steps.changes.outputs.app == 'true'
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: bundle-size
           path: ${{ runner.temp }}/bundle-size.json
@@ -129,7 +129,7 @@ jobs:
         run: echo "path=$(mise which arbitre)" >> "$GITHUB_OUTPUT"
       - name: Check workflows
         if: ${{ !cancelled() }}
-        uses: jdx/arbitre@v3.0.0
+        uses: jdx/arbitre@v3.2.0
         with:
           executable: ${{ steps.arbitre.outputs.path }}
 
@@ -166,7 +166,7 @@ jobs:
       # As in the Quality job, apart for each shard, whose entries would otherwise share a key.
       - name: Restore the task results
         if: steps.changes.outputs.app == 'true'
-        uses: actions/cache@v4.3.0
+        uses: actions/cache@v6.1.0
         with:
           path: node_modules/.vite/task-cache
           key: vite-task-test-${{ matrix.shard }}-${{ runner.os }}-${{ runner.arch }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -174,7 +174,7 @@ jobs:
       - name: Restore Playwright Chromium
         if: steps.changes.outputs.app == 'true'
         id: playwright
-        uses: actions/cache@v4.3.0
+        uses: actions/cache@v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -225,7 +225,7 @@ jobs:
           - name: Restore Playwright Chromium
             if: steps.changes.outputs.app == 'true'
             id: playwright
-            uses: actions/cache@v4.3.0
+            uses: actions/cache@v6.1.0
             with:
               path: ~/.cache/ms-playwright
               key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
@@ -237,7 +237,7 @@ jobs:
         run: pnpm --filter web exec playwright test --shard=${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload Playwright failure artifacts
         if: ${{ failure() }}
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: playwright-test-results-shard-${{ matrix.shard }}-of-${{ strategy.job-total }}
           path: apps/web/test-results/

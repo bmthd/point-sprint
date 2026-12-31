@@ -11,12 +11,12 @@
     "@emotion/react": "11.14.0",
     "@emotion/styled": "11.14.1",
     "@yamada-ui/react": "2.3.5",
-    "motion": "14.0.0",
+    "motion": "15.0.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0"
   }
 }
