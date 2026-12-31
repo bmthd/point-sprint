@@ -100,9 +100,12 @@ export function checkEvent(event: OfficialEvent): string[] {
       const start = tokyoDateTime(presale.start).date;
       const end = tokyoDateTime(presale.end).date;
       const before = daysBetween(start, event.period.start);
-      if (
-        !(presale.start < presale.end && end <= event.period.start && before >= 2 && before <= 4)
-      ) {
+      if (!(
+        presale.start < presale.end &&
+        end <= event.period.start &&
+        before >= 2 &&
+        before <= 4
+      )) {
         problems.push(`先行セールが ${presale.start}〜${presale.end}`);
       }
     }

@@ -77,7 +77,12 @@ jobs:
         run: |
           # A failed deploy fails the step, not only `tee`.
           set -o pipefail
-          pnpm exec cf previews deploy "pr-$PR_NUMBER" | tee "$RUNNER_TEMP/preview.log"
+          # cf builds by spawning `vite`; this repo's Vite is Vite+ (`vp`), so put it on
+          # PATH under that name.
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$GITHUB_WORKSPACE/node_modules/.bin/vp" "$RUNNER_TEMP/bin/vite"
+          export PATH="$RUNNER_TEMP/bin:$PATH"
+          pnpm exec cf previews deploy --preview-name "pr-$PR_NUMBER" | tee "$RUNNER_TEMP/preview.log"
           # The result is the JSON object at the end of the output.
           url=$(sed -n '/^{/,/^}/p' "$RUNNER_TEMP/preview.log" | jq -r '.preview_urls[0]')
           echo "url=$url" >> "$GITHUB_OUTPUT"

@@ -22,7 +22,7 @@ import { siteUrl } from "#/site-url.ts";
 
 // The `PUBLIC_` values the build read (vite.config.ts): the environment's over `.env.production`'s.
 const publicEnv = loadEnv("production", join(import.meta.dirname, "../../.."), "PUBLIC_");
-const clientDir = join(import.meta.dirname, "../.cloudflare/output/v0/workers/default/assets");
+const clientDir = join(import.meta.dirname, "../.cloudflare/output/v1/workers/default/assets");
 const missing = missingPrerenderedPages((file) => existsSync(join(clientDir, file)));
 if (missing.length > 0) {
   console.error(`Prerendered pages are missing: ${missing.join(", ")}`);

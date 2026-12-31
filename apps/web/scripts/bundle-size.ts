@@ -16,7 +16,7 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 const { values: args } = parseArgs({
   options: { out: { type: "string" }, base: { type: "string" } },
 });
-const outputDir = join(import.meta.dirname, "../.cloudflare/output/v0/workers/default");
+const outputDir = join(import.meta.dirname, "../.cloudflare/output/v1/workers/default");
 const clientDir = join(outputDir, "assets");
 const topPageRoute = "/(site)/";
 

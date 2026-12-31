@@ -15,7 +15,7 @@ runs:
   using: composite
   steps:
     # Only for this step: the PATH it exports carries the tools of that environment to the later steps.
-    - uses: jdx/mise-action@v5.2.4
+    - uses: jdx/mise-action@v5.8.0
       env:
         MISE_ENV: ${{ inputs.mise-env }}
     - id: store
@@ -23,7 +23,7 @@ runs:
       shell: bash
       run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
     - if: inputs.cache == 'true'
-      uses: actions/cache@v4.3.0
+      uses: actions/cache@v6.1.0
       with:
         path: ${{ steps.store.outputs.path }}
         key: ${{ runner.os }}-pnpm-store-${{ hashFiles('pnpm-lock.yaml') }}

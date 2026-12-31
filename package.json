@@ -12,7 +12,7 @@
   },
   "devDependencies": {
     "@dotenvx/dotenvx": "2.38.2",
-    "cspell": "10.3.6",
+    "cspell": "10.7.0",
     "typescript": "7.1.2",
     "vite-plus": "catalog:"
   },
@@ -22,5 +22,5 @@
       "version": "26.15.1"
     }
   },
-  "packageManager": "pnpm@12.9.1"
+  "packageManager": "pnpm@12.31.0"
 }
