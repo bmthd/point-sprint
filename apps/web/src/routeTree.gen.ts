@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root.tsx'
 import { Route as EventsDotjsonRouteImport } from './routes/events[.]json.ts'
 import { Route as ShareRouteImport } from './routes/share.tsx'
+import { Route as planBoardRouteImport } from './routes/(plan)/board.tsx'
 import { Route as planPlanRouteImport } from './routes/(plan)/plan.tsx'
 import { Route as planSettingsRouteImport } from './routes/(plan)/settings.tsx'
 import { Route as planSpuRouteImport } from './routes/(plan)/spu.tsx'
@@ -36,6 +37,11 @@ const EventsDotjsonRoute = EventsDotjsonRouteImport.update({
 const ShareRoute = ShareRouteImport.update({
   id: '/share',
   path: '/share',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const planBoardRoute = planBoardRouteImport.update({
+  id: '/(plan)/board',
+  path: '/board',
   getParentRoute: () => rootRouteImport,
 } as any)
 const planPlanRoute = planPlanRouteImport.update({
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/events.json': typeof EventsDotjsonRoute
   '/share': typeof ShareRoute
   '/': typeof siteIndexRoute
+  '/board': typeof planBoardRoute
   '/plan': typeof planPlanRoute
   '/settings': typeof planSettingsRoute
   '/spu': typeof planSpuRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/events.json': typeof EventsDotjsonRoute
   '/share': typeof ShareRoute
   '/': typeof siteIndexRoute
+  '/board': typeof planBoardRoute
   '/plan': typeof planPlanRoute
   '/settings': typeof planSettingsRoute
   '/spu': typeof planSpuRoute
@@ -161,6 +169,7 @@ export interface FileRoutesById {
   '/events.json': typeof EventsDotjsonRoute
   '/share': typeof ShareRoute
   '/(site)/(markdown)': typeof sitemarkdownRouteRouteWithChildren
+  '/(plan)/board': typeof planBoardRoute
   '/(plan)/plan': typeof planPlanRoute
   '/(plan)/settings': typeof planSettingsRoute
   '/(plan)/spu': typeof planSpuRoute
@@ -183,6 +192,7 @@ export interface FileRouteTypes {
     | '/events.json'
     | '/share'
     | '/'
+    | '/board'
     | '/plan'
     | '/settings'
     | '/spu'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/events.json'
     | '/share'
     | '/'
+    | '/board'
     | '/plan'
     | '/settings'
     | '/spu'
@@ -221,6 +232,7 @@ export interface FileRouteTypes {
     | '/events.json'
     | '/share'
     | '/(site)/(markdown)'
+    | '/(plan)/board'
     | '/(plan)/plan'
     | '/(plan)/settings'
     | '/(plan)/spu'
@@ -242,6 +254,7 @@ export interface RootRouteChildren {
   EventsDotjsonRoute: typeof EventsDotjsonRoute
   ShareRoute: typeof ShareRoute
   sitemarkdownRouteRoute: typeof sitemarkdownRouteRouteWithChildren
+  planBoardRoute: typeof planBoardRoute
   planPlanRoute: typeof planPlanRoute
   planSettingsRoute: typeof planSettingsRoute
   planSpuRoute: typeof planSpuRoute
@@ -267,6 +280,13 @@ declare module '@tanstack/react-router' {
       path: '/share'
       fullPath: '/share'
       preLoaderRoute: typeof ShareRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(plan)/board': {
+      id: '/(plan)/board'
+      path: '/board'
+      fullPath: '/board'
+      preLoaderRoute: typeof planBoardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/(plan)/plan': {
@@ -409,6 +429,7 @@ const rootRouteChildren: RootRouteChildren = {
   EventsDotjsonRoute: EventsDotjsonRoute,
   ShareRoute: ShareRoute,
   sitemarkdownRouteRoute: sitemarkdownRouteRouteWithChildren,
+  planBoardRoute: planBoardRoute,
   planPlanRoute: planPlanRoute,
   planSettingsRoute: planSettingsRoute,
   planSpuRoute: planSpuRoute,

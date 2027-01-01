@@ -6,6 +6,7 @@ import { siteUrl } from "./site-url.ts";
  * A guide is a page for each file in `src/guides/articles/`.
  */
 export const prerenderedPages = [
+  "/board",
   "/plan",
   "/plan/settings",
   "/settings",
