@@ -567,6 +567,7 @@ test("deletes the plan after asking, and goes to the top page", async () => {
 });
 
 test("on a desktop the settings open in a side panel, and 変更 opens the month's SPU in its place, which goes back to them", async () => {
+  onOctober6();
   await page.viewport(1280, 900);
   const plan = makePlan(structuredClone(marathon), [order(0)]);
   currentRepository = createMemoryRepository({
