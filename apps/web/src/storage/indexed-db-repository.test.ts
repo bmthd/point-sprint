@@ -269,6 +269,63 @@ test("an open app stops once a newer app upgrades the database", async () => {
   await expect(older.plans.list()).rejects.toBeInstanceOf(OutdatedDatabaseError);
 });
 
+// A database as an older app left it: every current store, one plan, and seitu's meta store
+// only when `level` is given, holding that migration level.
+async function createExistingDatabase(
+  name: string,
+  version: number,
+  level?: number,
+): Promise<void> {
+  const raw = await new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open(name, version);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      db.createObjectStore("plans", { keyPath: "id" });
+      db.createObjectStore("orders", { keyPath: ["planId", "id"] }).createIndex("planId", "planId");
+      db.createObjectStore("shops", { keyPath: "id" });
+      db.createObjectStore("profile");
+      db.createObjectStore("spuMonths", { keyPath: "id" });
+      db.createObjectStore("noticeReads", { keyPath: "id" });
+      db.createObjectStore("quarantine", { autoIncrement: true });
+      db.createObjectStore("outbox");
+      db.createObjectStore("tombstones");
+      db.createObjectStore("syncMeta");
+      if (level !== undefined) db.createObjectStore("__seitu_meta__");
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  await new Promise<void>((resolve, reject) => {
+    const stores = level === undefined ? ["plans"] : ["plans", "__seitu_meta__"];
+    const tx = raw.transaction(stores, "readwrite");
+    tx.objectStore("plans").put(plan);
+    if (level !== undefined) tx.objectStore("__seitu_meta__").put(level, "version");
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+  raw.close();
+}
+
+test("opening a version 19 database without seitu's meta store keeps its rows", async () => {
+  const name = uniqueName();
+  await createExistingDatabase(name, 19);
+
+  const repo = createIndexedDbRepository({ name });
+
+  expect(await repo.plans.list()).toEqual([plan]);
+});
+
+test("opening a version 20 database at level 19 keeps its rows", async () => {
+  // seitu 1.5 bumped existing databases to 20 to add its meta store, recording level 19.
+  // The old-tab guard read that as a newer app and blocked every read, reload included.
+  const name = uniqueName();
+  await createExistingDatabase(name, 20, 19);
+
+  const repo = createIndexedDbRepository({ name });
+
+  expect(await repo.plans.list()).toEqual([plan]);
+});
+
 test("opening a version 9 database moves each plan's SPU to the month's SPU", async () => {
   const name = uniqueName();
   const raw = await new Promise<IDBDatabase>((resolve, reject) => {

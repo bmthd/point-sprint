@@ -24,8 +24,11 @@ export type { Migration, SeedSource, StoreName } from "./runner.ts";
 // 16 added the ラクマ購入 +1倍 to the plans of official events, and the `minShopAmount` condition.
 // 17 added the order's `rakutenCard` and the `rakutenCard` condition.
 // 18 added the `daysOfWeek` date rule.
+// 20 is skipped: seitu 1.5 added its `__seitu_meta__` store to existing databases by bumping
+// them to 20, which the old-tab guard then mistook for a newer app and blocked every read.
+// 21 needs no row transforms; opening a version 20 database raises it to 21, level included.
 // The version bumps keep older tabs from reading or overwriting values they do not understand.
-export const CURRENT_SCHEMA_VERSION = 19;
+export const CURRENT_SCHEMA_VERSION = 21;
 
 export const migrations: Migration[] = [
   cardRequiresMigration,
